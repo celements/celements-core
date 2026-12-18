@@ -31,6 +31,7 @@ import org.xwiki.observation.event.Event;
 
 import com.celements.pagetype.xobject.event.XObjectPageTypeCreatedEvent;
 import com.celements.pagetype.xobject.event.XObjectPageTypeDeletedEvent;
+import com.celements.pagetype.xobject.event.XObjectPageTypeUpdatedEvent;
 import com.celements.web.service.IWebUtilsService;
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -54,7 +55,7 @@ public class XObjectPageTypeCacheListener implements EventListener {
   @Override
   public List<Event> getEvents() {
     return Arrays.asList((Event) new XObjectPageTypeCreatedEvent(),
-        (Event) new XObjectPageTypeDeletedEvent());
+        new XObjectPageTypeDeletedEvent(), new XObjectPageTypeUpdatedEvent());
   }
 
   @Override

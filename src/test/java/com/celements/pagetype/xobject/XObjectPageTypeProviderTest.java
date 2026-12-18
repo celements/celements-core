@@ -25,6 +25,7 @@ import static org.junit.Assert.*;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.Before;
@@ -33,15 +34,20 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
 
 import com.celements.common.test.AbstractComponentTest;
+import com.celements.model.access.IModelAccessFacade;
+import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeReference;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.store.XWikiStoreInterface;
 import com.xpn.xwiki.web.Utils;
 
 public class XObjectPageTypeProviderTest extends AbstractComponentTest {
+
+  private IModelAccessFacade modelAccess;
 
   private XObjectPageTypeProvider xObjPTprovider;
   private XWikiContext context;
@@ -50,6 +56,7 @@ public class XObjectPageTypeProviderTest extends AbstractComponentTest {
 
   @Before
   public void setUp_XObjectPageTypeProviderTest() throws Exception {
+    modelAccess = registerComponentMock(IModelAccessFacade.class);
     xObjPTprovider = (XObjectPageTypeProvider) Utils.getComponent(IPageTypeProviderRole.class,
         XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER);
     context = getXContext();
@@ -83,12 +90,13 @@ public class XObjectPageTypeProviderTest extends AbstractComponentTest {
   @Test
   public void testGetPageTypes() throws Exception {
     Set<String> allPageTypeNames = new HashSet<>(Arrays.asList("PageTypes.RichText"));
-    expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(false).anyTimes();
+    expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
+        .andReturn(Optional.empty()).anyTimes();
     DocumentReference centralRichTextPTdocRef = new DocumentReference("celements2web", "PageTypes",
         "RichText");
     XWikiDocument centralRichTextPTdoc = new XWikiDocument(centralRichTextPTdocRef);
-    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context))).andReturn(
-        centralRichTextPTdoc).anyTimes();
+    expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
+        .andReturn(Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
     List<String> pageTypeString = Arrays.asList("PageTypes.RichText");
     expect(xwiki.<String>search(isA(String.class), same(context))).andReturn(pageTypeString).times(
         2);
@@ -101,4 +109,8 @@ public class XObjectPageTypeProviderTest extends AbstractComponentTest {
     verifyDefault();
   }
 
+  private DocumentReference reference(String name) {
+    return getBeanFactory().getBean(ModelUtils.class).resolveRef(name, DocumentReference.class,
+        context.getWikiRef());
+  }
 }

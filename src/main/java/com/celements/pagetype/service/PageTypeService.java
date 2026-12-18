@@ -44,6 +44,7 @@ import com.celements.pagetype.IPageTypeConfig;
 import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.category.IPageTypeCategoryRole;
+import com.celements.pagetype.xobject.XObjectPageTypeProvider;
 import com.google.common.base.Optional;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -191,27 +192,20 @@ public class PageTypeService implements IPageTypeRole {
 
   Map<String, PageTypeReference> getPageTypeRefsByConfigNames() {
     Map<String, PageTypeReference> pageTypeRefsMap = new HashMap<>();
-    for (PageTypeReference pageTypeRef : getAllPageTypeRefs()) {
-      pageTypeRefsMap.put(pageTypeRef.getConfigName(), pageTypeRef);
-    }
-    return pageTypeRefsMap;
-  }
-
-  private Set<PageTypeReference> getAllPageTypeRefs() {
-    HashSet<PageTypeReference> pageTypeRefSet = new HashSet<>();
     for (IPageTypeProviderRole pageTypeProvider : pageTypeProviders.values()) {
       for (PageTypeReference pageTypeRef : pageTypeProvider.getPageTypes()) {
-        pageTypeRefSet.add(pageTypeRef);
+        pageTypeRefsMap.merge(pageTypeRef.getConfigName(), pageTypeRef,
+            (existing, candidate) -> XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER
+                .equals(candidate.getProviderHint()) ? candidate : existing);
       }
     }
-    LOGGER.debug("getAllPageTypeRefs: return " + Arrays.deepToString(pageTypeRefSet.toArray()));
-    return pageTypeRefSet;
+    return pageTypeRefsMap;
   }
 
   Set<PageTypeReference> getPageTypeRefsForCategories(Set<String> catList) {
     catList = new HashSet<>(catList);
     Set<PageTypeReference> filteredPTset = new HashSet<>();
-    for (PageTypeReference pageTypeRef : getAllPageTypeRefs()) {
+    for (PageTypeReference pageTypeRef : getPageTypeRefsByConfigNames().values()) {
       List<String> categories = pageTypeRef.getCategories();
       if (categories.isEmpty()) {
         LOGGER.warn("getPageTypeRefsForCategories: skip pageTypeRef [" + pageTypeRef
