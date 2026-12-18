@@ -40,6 +40,7 @@ import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeReference;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.store.XWikiStoreInterface;
 import com.xpn.xwiki.web.Utils;
@@ -89,13 +90,13 @@ public class XObjectPageTypeProviderTest extends AbstractComponentTest {
   @Test
   public void testGetPageTypes() throws Exception {
     Set<String> allPageTypeNames = new HashSet<>(Arrays.asList("PageTypes.RichText"));
-    expect(modelAccess.getDocumentOpt(reference("PageTypes.RichText")))
+    expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
         .andReturn(Optional.empty()).anyTimes();
     DocumentReference centralRichTextPTdocRef = new DocumentReference("celements2web", "PageTypes",
         "RichText");
     XWikiDocument centralRichTextPTdoc = new XWikiDocument(centralRichTextPTdocRef);
-    expect(modelAccess.getDocumentOpt(reference("celements2web:PageTypes.RichText")))
-        .andReturn(Optional.of(centralRichTextPTdoc)).anyTimes();
+    expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
+        .andAnswer(() -> Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
     List<String> pageTypeString = Arrays.asList("PageTypes.RichText");
     expect(xwiki.<String>search(isA(String.class), same(context))).andReturn(pageTypeString).times(
         2);

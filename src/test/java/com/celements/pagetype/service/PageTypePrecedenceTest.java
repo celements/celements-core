@@ -43,6 +43,7 @@ import com.celements.pagetype.PageTypeClasses;
 import com.celements.pagetype.java.JavaPageTypeProvider;
 import com.celements.pagetype.xobject.XObjectPageTypeProvider;
 import com.celements.pagetype.xobject.event.XObjectPageTypeUpdatedEvent;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.store.XWikiStoreInterface;
@@ -70,10 +71,11 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
           ? List.of(PAGE) : List.of();
     }).anyTimes();
     expect(modelAccess.exists(anyObject(DocumentReference.class))).andReturn(true).anyTimes();
-    expect(modelAccess.getDocumentOpt(anyObject(DocumentReference.class))).andAnswer(() -> {
+    expect(modelAccess.getCelDocument(anyObject(DocumentReference.class))).andAnswer(() -> {
       DocumentReference reference = getCurrentArgument(0);
       assertEquals(RICH_TEXT, reference.getName());
-      return Optional.ofNullable(definitions.get(reference.getWikiReference().getName()));
+      return Optional.ofNullable(definitions.get(reference.getWikiReference().getName()))
+          .map(CelDocument::from);
     }).anyTimes();
   }
 

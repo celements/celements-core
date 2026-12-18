@@ -23,7 +23,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
 
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
@@ -32,16 +31,15 @@ import org.xwiki.model.reference.EntityReferenceResolver;
 
 import com.celements.model.access.IModelAccessFacade;
 import com.celements.model.access.exception.DocumentLoadException;
-import com.celements.model.classes.fields.ClassField;
-import com.celements.model.classes.fields.PlainClassField;
-import com.celements.model.object.ObjectFetcher.FieldView;
-import com.celements.model.object.xwiki.XWikiObjectFetcher;
+import com.celements.model.object.cel.CelObjectFetcher;
 import com.celements.model.reference.RefBuilder;
 import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.classes.PageTypePropertiesClass;
 import com.xpn.xwiki.XWikiConstant;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.doc.CelObject;
+import com.xpn.xwiki.doc.CelProperty;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.web.Utils;
@@ -52,12 +50,6 @@ import com.xpn.xwiki.web.Utils;
 public class PageType {
 
   private static final String CENTRAL_PREFIX = XWikiConstant.CENTRAL_WIKI.getName() + ":";
-  private static final ClassField<Object> TITLE_FLAG = new PlainClassField<>(
-      PageTypePropertiesClass.CLASS_REF,
-      PageTypePropertiesClass.PAGETYPE_PROP_HASPAGETITLE.getName(), Object.class);
-  private static final ClassField<Object> FRAME_FLAG = new PlainClassField<>(
-      PageTypePropertiesClass.CLASS_REF, PageTypePropertiesClass.PAGETYPE_PROP_SHOW_FRAME.getName(),
-      Object.class);
 
   /**
    * @deprecated since 2.18.0 instead use PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS
@@ -121,35 +113,27 @@ public class PageType {
   }
 
   public BaseObject getPageTypeProperties(XWikiContext context) {
-    return findFirstProperties(context).orElse(null);
+    return findProperties(context).map(BaseObject::from).orElse(null);
   }
 
-  private Optional<BaseObject> findFirstProperties(XWikiContext context) {
-    return findProperties(context, XWikiObjectFetcher::findFirst);
-  }
-
-  private <T> Optional<T> findProperties(XWikiContext context,
-      Function<XWikiObjectFetcher, Optional<T>> select) {
+  private Optional<CelObject> findProperties(XWikiContext context) {
     var reference = resolveDocument(pageTypeFN, context);
     try {
-      var local = fetchProperties(reference).flatMap(select);
+      var local = fetchProperties(reference);
       if (local.isPresent() || XWikiConstant.CENTRAL_WIKI.equals(reference.getWikiReference())
           || hasExplicitWiki()) {
         return local;
       }
-      return fetchProperties(centralReference(reference)).flatMap(select);
+      return fetchProperties(centralReference(reference));
     } catch (DocumentLoadException exc) {
       return Optional.empty();
     }
   }
 
-  private Optional<XWikiObjectFetcher> fetchProperties(DocumentReference reference) {
-    return getModelAccess().getDocumentOpt(reference)
-        .map(doc -> XWikiObjectFetcher.on(doc).filter(PageTypePropertiesClass.CLASS_REF));
-  }
-
-  private Optional<FieldView> findPropertyFields(XWikiContext context) {
-    return findProperties(context, fetcher -> fetcher.streamFields().findFirst());
+  private Optional<CelObject> fetchProperties(DocumentReference reference) {
+    return getModelAccess().getCelDocument(reference)
+        .flatMap(doc -> CelObjectFetcher.on(doc).filter(PageTypePropertiesClass.CLASS_REF)
+            .findFirst());
   }
 
   private DocumentReference resolveDocument(String name, XWikiContext context) {
@@ -170,17 +154,22 @@ public class PageType {
   }
 
   public boolean hasPageTitle(XWikiContext context) {
-    return findPropertyFields(context).map(fields -> numericFlag(fields, TITLE_FLAG) == 1)
+    return findProperties(context)
+        .map(properties -> numericFlag(properties,
+            PageTypePropertiesClass.PAGETYPE_PROP_HASPAGETITLE.getName()) == 1)
         .orElse(false);
   }
 
   public boolean showFrame(XWikiContext context) {
-    return "login".equals(context.getAction()) || findPropertyFields(context)
-        .map(fields -> numericFlag(fields, FRAME_FLAG) != 0).orElse(true);
+    return "login".equals(context.getAction()) || findProperties(context)
+        .map(properties -> numericFlag(properties,
+            PageTypePropertiesClass.PAGETYPE_PROP_SHOW_FRAME.getName()) != 0)
+        .orElse(true);
   }
 
-  private static int numericFlag(FieldView fields, ClassField<Object> field) {
-    return fields.get(field).filter(Number.class::isInstance)
+  private static int numericFlag(CelObject properties, String name) {
+    return properties.getProperty(name).map(CelProperty::getValue)
+        .filter(Number.class::isInstance)
         .map(Number.class::cast).map(Number::intValue).orElse(0);
   }
 
@@ -231,8 +220,9 @@ public class PageType {
   }
 
   private Optional<String> readStringProperty(XWikiContext context, String name) {
-    // The fetcher's field view trims strings, but legacy values can contain significant spaces.
-    return findFirstProperties(context).map(properties -> properties.getStringValue(name));
+    // Read the stored value from the selected object to preserve significant spaces.
+    return findProperties(context).map(properties -> properties.getProperty(name)
+        .map(CelProperty::getValue).map(Object::toString).orElse(""));
   }
 
   private IModelAccessFacade getModelAccess() {

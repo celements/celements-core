@@ -42,6 +42,7 @@ import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.cmd.GetPageTypesCommand;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.web.Utils;
 
@@ -93,13 +94,13 @@ public class XObjectPageTypeCacheTest extends AbstractComponentTest {
   public void testGetPageTypesRefsForWiki() throws Exception {
     Set<String> allPageTypeNames = new HashSet<>(Arrays.asList("PageTypes.RichText"));
     expect(getPageTypeCmdMock.getAllXObjectPageTypes(same(context))).andReturn(allPageTypeNames);
-    expect(modelAccess.getDocumentOpt(reference("PageTypes.RichText")))
+    expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
         .andReturn(Optional.empty()).anyTimes();
     DocumentReference centralRichTextPTdocRef = new DocumentReference("celements2web", "PageTypes",
         "RichText");
     XWikiDocument centralRichTextPTdoc = new XWikiDocument(centralRichTextPTdocRef);
-    expect(modelAccess.getDocumentOpt(reference("celements2web:PageTypes.RichText")))
-        .andReturn(Optional.of(centralRichTextPTdoc)).anyTimes();
+    expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
+        .andAnswer(() -> Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
     replayDefault();
     List<PageTypeReference> allPageTypes = xObjPageTypeCache.getPageTypesRefsForWiki(wikiRef);
     assertFalse("expecting RichtText page type reference.", allPageTypes.isEmpty());

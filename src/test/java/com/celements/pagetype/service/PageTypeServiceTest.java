@@ -43,6 +43,7 @@ import com.celements.pagetype.IPageTypeConfig;
 import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.xobject.XObjectPageTypeConfig;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.classes.BaseClass;
@@ -132,8 +133,8 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypePropObj.setXClassReference(pageTypePropClassRef);
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 1);
-    expect(getMock(IModelAccessFacade.class).getDocumentOpt(reference("PageTypes.TestPageType")))
-        .andReturn(Optional.of(testPageTypeDoc));
+    expect(getMock(IModelAccessFacade.class).getCelDocument(reference("PageTypes.TestPageType")))
+        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc)));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.size() == 1);
@@ -161,8 +162,8 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypePropObj.setXClassReference(pageTypePropClassRef);
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 0);
-    expect(getMock(IModelAccessFacade.class).getDocumentOpt(reference("PageTypes.TestPageType")))
-        .andReturn(Optional.of(testPageTypeDoc));
+    expect(getMock(IModelAccessFacade.class).getCelDocument(reference("PageTypes.TestPageType")))
+        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc)));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.isEmpty());
