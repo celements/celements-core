@@ -22,12 +22,24 @@ package com.celements.pagetype;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceResolver;
 
+import com.celements.model.access.IModelAccessFacade;
+import com.celements.model.access.exception.DocumentLoadException;
+import com.celements.model.classes.fields.ClassField;
+import com.celements.model.classes.fields.PlainClassField;
+import com.celements.model.object.ObjectFetcher.FieldView;
+import com.celements.model.object.xwiki.XWikiObjectFetcher;
+import com.celements.model.reference.RefBuilder;
 import com.celements.model.util.ModelUtils;
+import com.celements.pagetype.classes.PageTypePropertiesClass;
+import com.xpn.xwiki.XWikiConstant;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -38,6 +50,14 @@ import com.xpn.xwiki.web.Utils;
  * TODO merge/move with/to XObjectPageTypeConfig or PageTypeService
  */
 public class PageType {
+
+  private static final String CENTRAL_PREFIX = XWikiConstant.CENTRAL_WIKI.getName() + ":";
+  private static final ClassField<Object> TITLE_FLAG = new PlainClassField<>(
+      PageTypePropertiesClass.CLASS_REF,
+      PageTypePropertiesClass.PAGETYPE_PROP_HASPAGETITLE.getName(), Object.class);
+  private static final ClassField<Object> FRAME_FLAG = new PlainClassField<>(
+      PageTypePropertiesClass.CLASS_REF, PageTypePropertiesClass.PAGETYPE_PROP_SHOW_FRAME.getName(),
+      Object.class);
 
   /**
    * @deprecated since 2.18.0 instead use PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS
@@ -74,15 +94,18 @@ public class PageType {
   }
 
   public XWikiDocument getTemplateDocument(XWikiContext context) throws XWikiException {
-    XWikiDocument templateDoc = null;
-
-    if (context.getWiki().exists(pageTypeFN, context)) {
-      templateDoc = context.getWiki().getDocument(pageTypeFN, context);
-    } else {
-      templateDoc = context.getWiki().getDocument("celements2web:" + pageTypeFN, context);
+    var reference = resolveDocument(pageTypeFN, context);
+    var modelAccess = getModelAccess();
+    try {
+      return modelAccess.getDocumentOpt(reference).orElseGet(() -> modelAccess.getOrCreateDocument(
+          hasExplicitWiki() ? reference : centralReference(reference)));
+    } catch (DocumentLoadException exc) {
+      if (exc.getCause() instanceof XWikiException cause) {
+        throw cause;
+      }
+      throw new XWikiException(XWikiException.MODULE_XWIKI_STORE,
+          XWikiException.ERROR_XWIKI_STORE_HIBERNATE_READING_DOC, exc.getMessage(), exc);
     }
-
-    return templateDoc;
   }
 
   /**
@@ -98,23 +121,44 @@ public class PageType {
   }
 
   public BaseObject getPageTypeProperties(XWikiContext context) {
+    return findFirstProperties(context).orElse(null);
+  }
+
+  private Optional<BaseObject> findFirstProperties(XWikiContext context) {
+    return findProperties(context, XWikiObjectFetcher::findFirst);
+  }
+
+  private <T> Optional<T> findProperties(XWikiContext context,
+      Function<XWikiObjectFetcher, Optional<T>> select) {
+    var reference = resolveDocument(pageTypeFN, context);
     try {
-      if (hasExplicitWiki()) {
-        return context.getWiki().getDocument(pageTypeFN, context)
-            .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
+      var local = fetchProperties(reference).flatMap(select);
+      if (local.isPresent() || XWikiConstant.CENTRAL_WIKI.equals(reference.getWikiReference())
+          || hasExplicitWiki()) {
+        return local;
       }
-      if (context.getWiki().exists(pageTypeFN, context)) {
-        BaseObject localProperties = context.getWiki().getDocument(pageTypeFN, context)
-            .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
-        if (localProperties != null || "celements2web".equals(context.getDatabase())) {
-          return localProperties;
-        }
-      }
-      return context.getWiki().getDocument("celements2web:" + pageTypeFN, context)
-          .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
-    } catch (XWikiException e) {
-      return null;
+      return fetchProperties(centralReference(reference)).flatMap(select);
+    } catch (DocumentLoadException exc) {
+      return Optional.empty();
     }
+  }
+
+  private Optional<XWikiObjectFetcher> fetchProperties(DocumentReference reference) {
+    return getModelAccess().getDocumentOpt(reference)
+        .map(doc -> XWikiObjectFetcher.on(doc).filter(PageTypePropertiesClass.CLASS_REF));
+  }
+
+  private Optional<FieldView> findPropertyFields(XWikiContext context) {
+    return findProperties(context, fetcher -> fetcher.streamFields().findFirst());
+  }
+
+  private DocumentReference resolveDocument(String name, XWikiContext context) {
+    return getModelUtils().resolveRef(name, DocumentReference.class, context.getWikiRef());
+  }
+
+  private static DocumentReference centralReference(DocumentReference reference) {
+    return RefBuilder.from(reference).wiki(XWikiConstant.CENTRAL_WIKI.getName())
+        .build(DocumentReference.class);
   }
 
   private boolean hasExplicitWiki() {
@@ -126,67 +170,73 @@ public class PageType {
   }
 
   public boolean hasPageTitle(XWikiContext context) {
-    BaseObject ptPropObj = getPageTypeProperties(context);
-    return ((ptPropObj != null) && (ptPropObj.getIntValue("haspagetitle") == 1));
+    return findPropertyFields(context).map(fields -> numericFlag(fields, TITLE_FLAG) == 1)
+        .orElse(false);
   }
 
   public boolean showFrame(XWikiContext context) {
-    if (!"login".equals(context.getAction()) && (getPageTypeProperties(context) != null)
-        && (getPageTypeProperties(context).getIntValue("show_frame") == 0)) {
-      return false;
-    }
-    return true;
+    return "login".equals(context.getAction()) || findPropertyFields(context)
+        .map(fields -> numericFlag(fields, FRAME_FLAG) != 0).orElse(true);
+  }
+
+  private static int numericFlag(FieldView fields, ClassField<Object> field) {
+    return fields.get(field).filter(Number.class::isInstance)
+        .map(Number.class::cast).map(Number::intValue).orElse(0);
   }
 
   public List<String> getCategories(XWikiContext context) {
-    if (!"".equals(getCategoryString(context))) {
-      return Arrays.asList(getCategoryString(context).split(","));
-    }
-    return Collections.emptyList();
+    String category = getCategoryString(context);
+    return category.isEmpty() ? Collections.emptyList() : Arrays.asList(category.split(","));
   }
 
   public String getCategoryString(XWikiContext context) {
-    if (getPageTypeProperties(context) != null) {
-      return getPageTypeProperties(context).getStringValue("category");
-    }
-    return "";
+    return readStringProperty(context, PageTypePropertiesClass.PAGETYPE_PROP_CATEGORY.getName())
+        .orElse("");
   }
 
   public String getRenderTemplate(String renderMode, XWikiContext context) throws XWikiException {
-    String specView = getRenderTemplateForRenderMode(renderMode, context);
-    return specView;
+    return getRenderTemplateForRenderMode(renderMode, context);
   }
 
   String getRenderTemplateForRenderMode(String renderMode, XWikiContext context)
       throws XWikiException {
-    String specView = null;
-    if (getPageTypeProperties(context) != null) {
-      specView = getPageTypeProperties(context).getStringValue("page_" + renderMode);
-      specView = resolveTemplatePath(specView, context);
+    return readStringProperty(context, "page_" + renderMode)
+        .map(template -> resolveTemplatePath(template, context)).orElse(null);
+  }
+
+  public String resolveTemplatePath(String specView, XWikiContext context) {
+    if (specView != null && !specView.trim().isEmpty() && !templateExists(specView)) {
+      if (!specView.startsWith(CENTRAL_PREFIX) && templateExists(CENTRAL_PREFIX + specView)) {
+        return CENTRAL_PREFIX + specView;
+      }
+      return ":" + specView.replace(CENTRAL_PREFIX, "");
     }
     return specView;
   }
 
-  // TODO check where to move to. RenderCommand or PageTypeTemplateResolver?
-  public String resolveTemplatePath(String specView, XWikiContext context) {
-    // TODO replace implementation with WebUtils getInheritedTemplatedPath
-    if ((specView != null) && (specView.trim().length() > 0) && !context.getWiki().exists(specView,
-        context)) {
-      if (!specView.startsWith("celements2web:") && context.getWiki().exists("celements2web:"
-          + specView, context)) {
-        specView = "celements2web:" + specView;
-      } else {
-        specView = ":" + specView.replaceAll("celements2web:", "");
-      }
+  private boolean templateExists(String name) {
+    @SuppressWarnings("unchecked")
+    DocumentReferenceResolver<String> resolver = Utils.getComponent(DocumentReferenceResolver.class,
+        "currentmixed");
+    try {
+      return getModelAccess().exists(resolver.resolve(name));
+    } catch (DocumentLoadException exc) {
+      return false;
     }
-    return specView;
   }
 
   public String getPrettyName(XWikiContext context) {
-    if (getPageTypeProperties(context) != null) {
-      return getPageTypeProperties(context).getStringValue("type_name");
-    }
-    return "";
+    return readStringProperty(context, PageTypePropertiesClass.PAGETYPE_PROP_TYPE_NAME.getName())
+        .orElse("");
+  }
+
+  private Optional<String> readStringProperty(XWikiContext context, String name) {
+    // The fetcher's field view trims strings, but legacy values can contain significant spaces.
+    return findFirstProperties(context).map(properties -> properties.getStringValue(name));
+  }
+
+  private IModelAccessFacade getModelAccess() {
+    return Utils.getComponent(IModelAccessFacade.class);
   }
 
   ModelUtils getModelUtils() {

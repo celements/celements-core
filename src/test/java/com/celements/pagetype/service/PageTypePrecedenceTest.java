@@ -26,6 +26,7 @@ import static org.junit.Assert.*;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -35,6 +36,7 @@ import org.xwiki.observation.EventListener;
 import org.xwiki.script.service.ScriptService;
 
 import com.celements.common.test.AbstractComponentTest;
+import com.celements.model.access.IModelAccessFacade;
 import com.celements.pagetype.IPageTypeConfig;
 import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeClasses;
@@ -57,6 +59,7 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
 
   @Before
   public void prepareTest() throws Exception {
+    var modelAccess = registerComponentMock(IModelAccessFacade.class);
     scriptService = (PageTypeScriptService) getBeanFactory().getBean("pageType", ScriptService.class);
     var store = createDefaultMock(XWikiStoreInterface.class);
     expect(getWikiMock().getStore()).andReturn(store).anyTimes();
@@ -66,15 +69,12 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
       return doc != null && doc.getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS) != null
           ? List.of(PAGE) : List.of();
     }).anyTimes();
-    expect(getWikiMock().exists(startsWith("Templates."), same(getContext())))
-        .andReturn(true).anyTimes();
-    expect(getWikiMock().exists(eq(PAGE), same(getContext())))
-        .andAnswer(() -> definitions.containsKey(getContext().getDatabase())).anyTimes();
-    expect(getWikiMock().getDocument(eq(PAGE), same(getContext())))
-        .andAnswer(() -> definitions.get(getContext().getDatabase())).anyTimes();
-    expect(getWikiMock().getDocument(eq(CENTRAL + ":" + PAGE), same(getContext())))
-        .andAnswer(() -> definitions.getOrDefault(CENTRAL, document(CENTRAL, null, null)))
-        .anyTimes();
+    expect(modelAccess.exists(anyObject(DocumentReference.class))).andReturn(true).anyTimes();
+    expect(modelAccess.getDocumentOpt(anyObject(DocumentReference.class))).andAnswer(() -> {
+      DocumentReference reference = getCurrentArgument(0);
+      assertEquals(RICH_TEXT, reference.getName());
+      return Optional.ofNullable(definitions.get(reference.getWikiReference().getName()));
+    }).anyTimes();
   }
 
   @Test
@@ -98,7 +98,13 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
     definitions.put(CENTRAL, document(CENTRAL, 1, "central"));
     definitions.put("localtrue", document("localtrue", 1, "local"));
     definitions.put("localfalse", document("localfalse", 0, "local"));
-    definitions.put("localmissing", document("localmissing", null, "local"));
+    var localMissing = document("localmissing", null, "local");
+    var laterProperties = new BaseObject();
+    laterProperties.setXClassReference(new DocumentReference("localmissing", "Celements2",
+        "PageTypeProperties"));
+    laterProperties.setIntValue("haspagetitle", 1);
+    localMissing.addXObject(laterProperties);
+    definitions.put("localmissing", localMissing);
     definitions.put("placeholder", document("placeholder", null, null));
     replayDefault();
     assertWinner("localtrue", DB_PROVIDER, true, "local");

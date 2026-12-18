@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Optional;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -35,6 +36,8 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 
 import com.celements.common.test.AbstractComponentTest;
+import com.celements.model.access.IModelAccessFacade;
+import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.IPageTypeClassConfig;
 import com.celements.pagetype.IPageTypeConfig;
 import com.celements.pagetype.IPageTypeProviderRole;
@@ -111,13 +114,14 @@ public class PageTypeServiceTest extends AbstractComponentTest {
 
   @Test
   public void testGetPageTypeRefsForCategories_cat_visible() throws Exception {
+    registerComponentMock(IModelAccessFacade.class);
     Set<String> catList = new HashSet<>(Arrays.asList("PageType", ""));
     PageTypeReference testPageTypeRef = new PageTypeReference("TestPageType", MOCK_PROVIDER,
         Arrays.asList(""));
     expect(providerMock.getPageTypes()).andReturn(Arrays.asList(testPageTypeRef));
     IPageTypeConfig testPTconfig = new XObjectPageTypeConfig("PageTypes.TestPageType");
     expect(providerMock.getPageTypeByReference(eq(testPageTypeRef))).andReturn(testPTconfig);
-    expect(getWikiMock().exists(eq("PageTypes.TestPageType"), same(getContext()))).andReturn(true);
+
     DocumentReference testPageTypeDocRef = new DocumentReference(getContext().getDatabase(),
         "PageTypes", "TestPageType");
     XWikiDocument testPageTypeDoc = new XWikiDocument(testPageTypeDocRef);
@@ -128,8 +132,8 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypePropObj.setXClassReference(pageTypePropClassRef);
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 1);
-    expect(getWikiMock().getDocument(eq("PageTypes.TestPageType"), same(getContext()))).andReturn(
-        testPageTypeDoc);
+    expect(getMock(IModelAccessFacade.class).getDocumentOpt(reference("PageTypes.TestPageType")))
+        .andReturn(Optional.of(testPageTypeDoc));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.size() == 1);
@@ -139,13 +143,14 @@ public class PageTypeServiceTest extends AbstractComponentTest {
 
   @Test
   public void testGetPageTypeRefsForCategories_cat_NOTvisible() throws Exception {
+    registerComponentMock(IModelAccessFacade.class);
     Set<String> catList = new HashSet<>(Arrays.asList("PageType", ""));
     PageTypeReference testPageTypeRef = new PageTypeReference("TestPageType", MOCK_PROVIDER,
         Arrays.asList(""));
     expect(providerMock.getPageTypes()).andReturn(Arrays.asList(testPageTypeRef));
     IPageTypeConfig testPTconfig = new XObjectPageTypeConfig("PageTypes.TestPageType");
     expect(providerMock.getPageTypeByReference(eq(testPageTypeRef))).andReturn(testPTconfig);
-    expect(getWikiMock().exists(eq("PageTypes.TestPageType"), same(getContext()))).andReturn(true);
+
     DocumentReference testPageTypeDocRef = new DocumentReference(getContext().getDatabase(),
         "PageTypes", "TestPageType");
     XWikiDocument testPageTypeDoc = new XWikiDocument(testPageTypeDocRef);
@@ -156,8 +161,8 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypePropObj.setXClassReference(pageTypePropClassRef);
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 0);
-    expect(getWikiMock().getDocument(eq("PageTypes.TestPageType"), same(getContext()))).andReturn(
-        testPageTypeDoc);
+    expect(getMock(IModelAccessFacade.class).getDocumentOpt(reference("PageTypes.TestPageType")))
+        .andReturn(Optional.of(testPageTypeDoc));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.isEmpty());
@@ -286,4 +291,8 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     return Utils.getComponent(IPageTypeClassConfig.class).getPageTypeClassRef();
   }
 
+  private DocumentReference reference(String name) {
+    return getBeanFactory().getBean(ModelUtils.class).resolveRef(name, DocumentReference.class,
+        getContext().getWikiRef());
+  }
 }
