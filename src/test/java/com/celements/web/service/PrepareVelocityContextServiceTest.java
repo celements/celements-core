@@ -9,8 +9,8 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
-import java.util.Vector;
 import java.util.Optional;
+import java.util.Vector;
 
 import javax.servlet.http.Cookie;
 
@@ -129,9 +129,9 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(ptResolverMock.getPageTypeRefForCurrentDoc()).andReturn(null).atLeastOnce();
 
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn(
         "123").anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
@@ -412,9 +412,9 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(skinDoc.getURL(eq("view"), same(context))).andReturn("").anyTimes();
 
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn(
         "123").anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
@@ -464,9 +464,9 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
         "123").anyTimes();
 
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
     expect(configSourceMock.getProperty(eq("editbox_height"))).andReturn("432").anyTimes();
     expect(xwiki.getSkin(same(context))).andReturn("celements2web:Skins.CellSkin").anyTimes();
@@ -510,9 +510,9 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn("");
 
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     replayDefault();
     assertEquals("453", prepVeloContextService.getRTEwidth(context));
     verifyDefault();
@@ -523,9 +523,9 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn("500");
 
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).atLeastOnce();
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     replayDefault();
     assertEquals("500", prepVeloContextService.getRTEwidth(context));
     verifyDefault();
@@ -551,14 +551,14 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
         "SpecialRichText");
 
     XWikiDocument pageTypeDoc = new XWikiDocument(specialPTRef);
-    expect(modelAccess.getCelDocument(reference("PageTypes.SpecialRichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).once();
     BaseObject pageTypePropObj = new BaseObject();
     pageTypePropObj.setIntValue("rte_width", 700);
     DocumentReference pageTypePropClassRef = new DocumentReference(context.getDatabase(),
         "Celements2", "PageTypeProperties");
     pageTypePropObj.setXClassReference(pageTypePropClassRef);
     pageTypeDoc.setXObjects(pageTypePropClassRef, Arrays.asList(pageTypePropObj));
+    expect(modelAccess.getCelDocument(reference("PageTypes.SpecialRichText")))
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).once();
     replayDefault();
     assertEquals("700", prepVeloContextService.getRTEwidth(context));
     verifyDefault();

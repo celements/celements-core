@@ -26,8 +26,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -208,14 +208,14 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
     ptRTEProp.setStringValue("category", "");
     ptRTE.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptRTEProp);
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(ptRTE))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(ptRTE))).anyTimes();
     XWikiDocument ptCode = new XWikiDocument();
     BaseObject ptCodeProp = new BaseObject();
     ptCodeProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     ptCodeProp.setStringValue("category", "cellType");
     ptCode.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptCodeProp);
     expect(modelAccess.getCelDocument(reference("PageTypes.Code")))
-        .andAnswer(() -> Optional.of(CelDocument.from(ptCode))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(ptCode))).anyTimes();
     replayDefault();
     List expectedList = Arrays.asList("PageTypes.RichText");
     List<String> resultList = gptCmd.getPageTypesForCategories(catList, false, context);
@@ -237,14 +237,14 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
     // ptRTEProp.setStringValue("category", null);
     ptRTE.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptRTEProp);
     expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(ptRTE))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(ptRTE))).anyTimes();
     XWikiDocument ptCode = new XWikiDocument();
     BaseObject ptCodeProp = new BaseObject();
     ptCodeProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     ptCodeProp.setStringValue("category", "cellType");
     ptCode.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptCodeProp);
     expect(modelAccess.getCelDocument(reference("PageTypes.Code")))
-        .andAnswer(() -> Optional.of(CelDocument.from(ptCode))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(ptCode))).anyTimes();
     replayDefault();
     List expectedList = Arrays.asList("PageTypes.RichText");
     List<String> resultList = gptCmd.getPageTypesForCategories(catList, false, context);

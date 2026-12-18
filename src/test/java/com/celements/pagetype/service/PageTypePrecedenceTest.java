@@ -32,17 +32,14 @@ import org.junit.Before;
 import org.junit.Test;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
-import org.xwiki.observation.EventListener;
 import org.xwiki.script.service.ScriptService;
 
 import com.celements.common.test.AbstractComponentTest;
 import com.celements.model.access.IModelAccessFacade;
 import com.celements.pagetype.IPageTypeConfig;
-import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeClasses;
 import com.celements.pagetype.java.JavaPageTypeProvider;
 import com.celements.pagetype.xobject.XObjectPageTypeProvider;
-import com.celements.pagetype.xobject.event.XObjectPageTypeUpdatedEvent;
 import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -80,61 +77,29 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
   }
 
   @Test
-  public void test_javaFirst() throws Exception {
-    assertPrecedence(JAVA_PROVIDER, DB_PROVIDER);
-  }
-
-  @Test
-  public void test_dbFirst() throws Exception {
-    assertPrecedence(DB_PROVIDER, JAVA_PROVIDER);
-  }
-
-  private void assertPrecedence(String first, String second) throws Exception {
-    var service = getBeanFactory().getBean(PageTypeService.class);
-    var providers = new LinkedHashMap<String, IPageTypeProviderRole>();
-    providers.put(first, getBeanFactory().getBean(first, IPageTypeProviderRole.class));
-    providers.put(second, getBeanFactory().getBean(second, IPageTypeProviderRole.class));
-    var field = PageTypeService.class.getDeclaredField("pageTypeProviders");
-    field.setAccessible(true);
-    field.set(service, providers);
+  public void test_scriptServiceUsesTheWinningDefinitionPerWiki() {
     definitions.put(CENTRAL, document(CENTRAL, 1, "central"));
     definitions.put("localtrue", document("localtrue", 1, "local"));
     definitions.put("localfalse", document("localfalse", 0, "local"));
-    var localMissing = document("localmissing", null, "local");
-    var laterProperties = new BaseObject();
-    laterProperties.setXClassReference(new DocumentReference("localmissing", "Celements2",
-        "PageTypeProperties"));
-    laterProperties.setIntValue("haspagetitle", 1);
-    localMissing.addXObject(laterProperties);
-    definitions.put("localmissing", localMissing);
     definitions.put("placeholder", document("placeholder", null, null));
     replayDefault();
-    assertWinner("localtrue", DB_PROVIDER, true, "local");
-    assertWinner("nolocal", DB_PROVIDER, true, "central");
-    assertWinner("placeholder", DB_PROVIDER, true, "central");
-    assertWinner("localfalse", DB_PROVIDER, false, "local");
-    assertWinner("localmissing", DB_PROVIDER, false, "local");
-    assertWinner("localtrue", DB_PROVIDER, true, "local");
-    var updated = document("localtrue", 1, "updated");
-    definitions.put("localtrue", updated);
-    var listener = getBeanFactory().getBean("XObjectPageTypeCacheListener", EventListener.class);
-    var event = new XObjectPageTypeUpdatedEvent(updated.getDocumentReference());
-    assertTrue(listener.getEvents().stream().anyMatch(registered -> registered.matches(event)));
-    listener.onEvent(event, updated, getContext());
-    assertWinner("localtrue", DB_PROVIDER, true, "updated");
-    assertFalse(scriptService.getPageTypesByCategories(List.of("local"), false).contains(RICH_TEXT));
-    assertWinner("nolocal", DB_PROVIDER, true, "central");
+    assertWinner("localtrue", true, "local");
+    assertWinner("nolocal", true, "central");
+    assertWinner("placeholder", true, "central");
+    assertWinner("localfalse", false, "local");
+    assertWinner("localtrue", true, "local");
     definitions.remove(CENTRAL);
     definitions.put("javaonly", document("javaonly", null, null));
     getContext().setDatabase("javaonly");
     assertFalse(scriptService.getPageTypeConfig(RICH_TEXT).hasPageTitle());
-    assertEquals(JAVA_PROVIDER, service.getPageTypeReference(RICH_TEXT).get().getProviderHint());
+    assertEquals(JAVA_PROVIDER, getBeanFactory().getBean(PageTypeService.class)
+        .getPageTypeReference(RICH_TEXT).get().getProviderHint());
     assertTrue(scriptService.getPageTypesByCategories(List.of("pageType"), false).contains(RICH_TEXT));
     assertTrue(scriptService.getPageTypeConfig(RICH_TEXT).getCategories().contains("pageType"));
     verifyDefault();
   }
 
-  private void assertWinner(String wiki, String provider, boolean title, String category) {
+  private void assertWinner(String wiki, boolean title, String category) {
     getContext().setDatabase(wiki);
     IPageTypeConfig config = scriptService.getPageTypeConfig(RICH_TEXT);
     assertEquals(title, config.hasPageTitle());
@@ -143,7 +108,7 @@ public class PageTypePrecedenceTest extends AbstractComponentTest {
     var refs = scriptService.getPageTypeRefsForCategories(List.of(category), false);
     assertEquals(1, refs.size());
     assertEquals(RICH_TEXT, refs.get(0).getConfigName());
-    assertEquals(provider, refs.get(0).getProviderHint());
+    assertEquals(DB_PROVIDER, refs.get(0).getProviderHint());
     assertFalse(scriptService.getPageTypesByCategories(List.of("pageType"), false).contains(RICH_TEXT));
     assertFalse(scriptService.getPageTypesByCategories(
         List.of(category.equals("local") ? "central" : "local"), false).contains(RICH_TEXT));

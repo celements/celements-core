@@ -26,9 +26,10 @@ import static org.junit.Assert.*;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -42,7 +43,9 @@ import com.celements.pagetype.IPageTypeClassConfig;
 import com.celements.pagetype.IPageTypeConfig;
 import com.celements.pagetype.IPageTypeProviderRole;
 import com.celements.pagetype.PageTypeReference;
+import com.celements.pagetype.java.JavaPageTypeProvider;
 import com.celements.pagetype.xobject.XObjectPageTypeConfig;
+import com.celements.pagetype.xobject.XObjectPageTypeProvider;
 import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -134,7 +137,7 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 1);
     expect(getMock(IModelAccessFacade.class).getCelDocument(reference("PageTypes.TestPageType")))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc)));
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc)));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.size() == 1);
@@ -163,7 +166,7 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     testPageTypeDoc.addXObject(testPageTypePropObj);
     testPageTypePropObj.setIntValue("visible", 0);
     expect(getMock(IModelAccessFacade.class).getCelDocument(reference("PageTypes.TestPageType")))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc)));
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc)));
     replayDefault();
     List<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList, true);
     assertTrue(pageTypeRefs.isEmpty());
@@ -180,6 +183,45 @@ public class PageTypeServiceTest extends AbstractComponentTest {
     Set<PageTypeReference> pageTypeRefs = ptService.getPageTypeRefsForCategories(catList);
     assertTrue(pageTypeRefs.size() == 1);
     assertTrue(pageTypeRefs.contains(testPageTypeRef));
+    verifyDefault();
+  }
+
+  @Test
+  public void test_dbPrecedence_javaProviderFirst() throws ReflectiveOperationException {
+    assertDbPrecedence(JavaPageTypeProvider.PROVIDER_HINT,
+        XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER);
+  }
+
+  @Test
+  public void test_dbPrecedence_dbProviderFirst() throws ReflectiveOperationException {
+    assertDbPrecedence(XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER,
+        JavaPageTypeProvider.PROVIDER_HINT);
+  }
+
+  private void assertDbPrecedence(String firstHint, String secondHint)
+      throws ReflectiveOperationException {
+    var providers = new LinkedHashMap<String, IPageTypeProviderRole>();
+    providers.put(firstHint, createDefaultMock(IPageTypeProviderRole.class));
+    providers.put(secondHint, createDefaultMock(IPageTypeProviderRole.class));
+    // Inject a deterministic order without exposing the production field.
+    var field = PageTypeService.class.getDeclaredField("pageTypeProviders");
+    field.setAccessible(true);
+    field.set(ptService, providers);
+    var javaRef = new PageTypeReference("RichText", JavaPageTypeProvider.PROVIDER_HINT,
+        List.of("pageType"));
+    var dbRef = new PageTypeReference("RichText",
+        XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, List.of("local"));
+    expect(providers.get(javaRef.getProviderHint()).getPageTypes())
+        .andReturn(List.of(javaRef)).times(3);
+    expect(providers.get(dbRef.getProviderHint()).getPageTypes())
+        .andReturn(List.of(dbRef)).times(3);
+
+    replayDefault();
+    assertSame(dbRef, ptService.getPageTypeRefsByConfigNames().get("RichText"));
+    var localRefs = ptService.getPageTypeRefsForCategories(Set.of("local"));
+    assertEquals(1, localRefs.size());
+    assertSame(dbRef, localRefs.iterator().next());
+    assertTrue(ptService.getPageTypeRefsForCategories(Set.of("pageType")).isEmpty());
     verifyDefault();
   }
 

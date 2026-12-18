@@ -27,23 +27,27 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
+import org.xwiki.observation.EventListener;
 
 import com.celements.common.test.AbstractComponentTest;
 import com.celements.model.access.IModelAccessFacade;
 import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.PageTypeReference;
+import com.celements.pagetype.classes.PageTypePropertiesClass;
 import com.celements.pagetype.cmd.GetPageTypesCommand;
+import com.celements.pagetype.xobject.event.XObjectPageTypeUpdatedEvent;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.web.Utils;
 
 public class XObjectPageTypeCacheTest extends AbstractComponentTest {
@@ -100,7 +104,7 @@ public class XObjectPageTypeCacheTest extends AbstractComponentTest {
         "RichText");
     XWikiDocument centralRichTextPTdoc = new XWikiDocument(centralRichTextPTdocRef);
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
     replayDefault();
     List<PageTypeReference> allPageTypes = xObjPageTypeCache.getPageTypesRefsForWiki(wikiRef);
     assertFalse("expecting RichtText page type reference.", allPageTypes.isEmpty());
@@ -114,6 +118,40 @@ public class XObjectPageTypeCacheTest extends AbstractComponentTest {
       // expected
     }
     verifyDefault();
+  }
+
+  @Test
+  public void test_updateRefreshesOnlyTheAffectedWiki() {
+    var reference = reference("PageTypes.RichText");
+    var original = definitionWithCategory(reference, "original");
+    var updated = definitionWithCategory(reference, "updated");
+    var otherWiki = new WikiReference("otherwiki");
+    var otherRefs = List.of(new PageTypeReference("RichText",
+        XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, List.of("other")));
+    xObjPageTypeCache.getPageTypeRefCache().put(otherWiki, otherRefs);
+    var listener = getBeanFactory().getBean("XObjectPageTypeCacheListener", EventListener.class);
+    expect(getPageTypeCmdMock.getAllXObjectPageTypes(same(context)))
+        .andReturn(Set.of("PageTypes.RichText")).times(2);
+    expect(modelAccess.getCelDocument(reference)).andReturn(Optional.of(CelDocument.from(original)))
+        .andReturn(Optional.of(CelDocument.from(updated)));
+
+    replayDefault();
+    assertEquals(List.of("original"),
+        xObjPageTypeCache.getPageTypesRefsForWiki(wikiRef).get(0).getCategories());
+    listener.onEvent(new XObjectPageTypeUpdatedEvent(reference), updated, context);
+    assertEquals(List.of("updated"),
+        xObjPageTypeCache.getPageTypesRefsForWiki(wikiRef).get(0).getCategories());
+    assertSame(otherRefs, xObjPageTypeCache.getPageTypesRefsForWiki(otherWiki));
+    verifyDefault();
+  }
+
+  private XWikiDocument definitionWithCategory(DocumentReference reference, String category) {
+    var document = new XWikiDocument(reference);
+    var properties = new BaseObject();
+    properties.setXClassReference(PageTypePropertiesClass.CLASS_REF.getDocRef(wikiRef));
+    properties.setStringValue("category", category);
+    document.addXObject(properties);
+    return document;
   }
 
   private DocumentReference reference(String name) {

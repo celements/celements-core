@@ -20,8 +20,8 @@
 package com.celements.pagetype;
 
 import static com.celements.common.test.CelementsTestUtils.*;
-import static junit.framework.Assert.*;
 import static org.easymock.EasyMock.*;
+import static org.junit.Assert.*;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,6 +37,7 @@ import com.celements.model.access.exception.DocumentLoadException;
 import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.cmd.PageTypeCommand;
 import com.xpn.xwiki.XWiki;
+import com.xpn.xwiki.XWikiConstant;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.CelDocument;
@@ -108,13 +109,104 @@ public class PageTypeTest extends AbstractComponentTest {
   }
 
   @Test
+  public void test_getTemplateDocument_fallsBackToCentralDocument() throws XWikiException {
+    var central = centralPageTypeReference();
+    var document = new XWikiDocument(central);
+    expect(modelAccess.getDocumentOpt(testPageTypeDocRef)).andReturn(Optional.empty());
+    expect(modelAccess.getOrCreateDocument(central)).andReturn(document);
+
+    replayAll();
+    assertSame(document, pageType.getTemplateDocument(context));
+    verifyAll();
+  }
+
+  @Test
+  public void test_getTemplateDocument_rethrowsOriginalXWikiException() {
+    var cause = new XWikiException();
+    expect(modelAccess.getDocumentOpt(testPageTypeDocRef))
+        .andThrow(new DocumentLoadException(testPageTypeDocRef, cause));
+
+    replayAll();
+    assertSame(cause, assertThrows(XWikiException.class,
+        () -> pageType.getTemplateDocument(context)));
+    verifyAll();
+  }
+
+  @Test
+  public void test_getTemplateDocument_wrapsOtherLoadException() {
+    var central = centralPageTypeReference();
+    var failure = new DocumentLoadException(central, new IllegalStateException("store failure"));
+    expect(modelAccess.getDocumentOpt(testPageTypeDocRef)).andReturn(Optional.empty());
+    expect(modelAccess.getOrCreateDocument(central)).andThrow(failure);
+
+    replayAll();
+    var exception = assertThrows(XWikiException.class, () -> pageType.getTemplateDocument(context));
+    assertSame(failure, exception.getCause());
+    assertEquals(XWikiException.MODULE_XWIKI_STORE, exception.getModule());
+    assertEquals(XWikiException.ERROR_XWIKI_STORE_HIBERNATE_READING_DOC, exception.getCode());
+    verifyAll();
+  }
+
+  @Test
+  public void test_hasPageTitle_fallsBackWhenLocalDocumentHasNoProperties() {
+    var central = centralPageTypeReference();
+    expect(modelAccess.getCelDocument(testPageTypeDocRef))
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument(testPageTypeDocRef))));
+    expect(modelAccess.getCelDocument(central)).andReturn(celDefinition(central, 1));
+
+    replayAll();
+    assertTrue(pageType.hasPageTitle(context));
+    verifyAll();
+  }
+
+  @Test
+  public void test_hasPageTitle_localFalseSkipsCentralLookup() {
+    expect(modelAccess.getCelDocument(testPageTypeDocRef))
+        .andReturn(celDefinition(testPageTypeDocRef, 0));
+
+    replayAll();
+    assertFalse(pageType.hasPageTitle(context));
+    verifyAll();
+  }
+
+  @Test
+  public void test_hasPageTitle_missingOnFirstPropertiesObjectDoesNotFallBack() {
+    var document = new XWikiDocument(testPageTypeDocRef);
+    var first = new BaseObject();
+    first.setXClassReference(getPTPropClassRef(context.getDatabase()));
+    document.addXObject(first);
+    var second = new BaseObject();
+    second.setXClassReference(first.getXClassReference());
+    second.setIntValue("haspagetitle", 1);
+    document.addXObject(second);
+    expect(modelAccess.getCelDocument(testPageTypeDocRef))
+        .andReturn(Optional.of(CelDocument.from(document)));
+
+    replayAll();
+    assertFalse(pageType.hasPageTitle(context));
+    verifyAll();
+  }
+
+  @Test
+  public void test_hasPageTitle_centralPlaceholderIsProbedOnce() {
+    var central = centralPageTypeReference();
+    context.setDatabase(central.getWikiReference().getName());
+    expect(modelAccess.getCelDocument(central))
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument(central))));
+
+    replayAll();
+    assertFalse(pageType.hasPageTitle(context));
+    verifyAll();
+  }
+
+  @Test
   public void testGetPageTypeProperties_qualifiedPlaceholder() throws XWikiException {
     String qualifiedName = "otherwiki:" + TEST_PAGE_TYPE_FN;
     PageType qualifiedPageType = new PageType(qualifiedName);
     XWikiDocument doc = new XWikiDocument(new DocumentReference("otherwiki", TEST_PAGE_TYPE_SPACE,
         TEST_PAGE_TYPE_DOC));
     expect(modelAccess.getCelDocument(reference(qualifiedName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(doc)));
+        .andReturn(Optional.of(CelDocument.from(doc)));
     replayAll();
     assertNull(qualifiedPageType.getPageTypeProperties(context));
     verifyAll();
@@ -131,7 +223,7 @@ public class PageTypeTest extends AbstractComponentTest {
     properties.setXClassReference(getPTPropClassRef("celements2web"));
     centralDoc.addXObject(properties);
     expect(modelAccess.getCelDocument(reference("celements2web:" + localName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(centralDoc)));
+        .andReturn(Optional.of(CelDocument.from(centralDoc)));
     replayAll();
     assertEquals(properties.getXClassReference(),
         localPageType.getPageTypeProperties(context).getXClassReference());
@@ -145,9 +237,9 @@ public class PageTypeTest extends AbstractComponentTest {
     // No PageType Object prepared -> Default PageType is RichText
     XWikiDocument templateDoc = new XWikiDocument();
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(templateDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(templateDoc))).anyTimes();
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(request.get(eq("template"))).andReturn("").anyTimes();
@@ -164,9 +256,9 @@ public class PageTypeTest extends AbstractComponentTest {
     // No PageType Object prepared -> Default PageType is RichText
     XWikiDocument templateDoc = new XWikiDocument();
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(templateDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(templateDoc))).anyTimes();
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(request.get(eq("template"))).andReturn("").anyTimes();
@@ -190,7 +282,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropertiesObj.setStringValue("page_view", ptViewTemplate);
     pageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, ptPropertiesObj);
     expect(modelAccess.getCelDocument(reference(ptName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(modelAccess.exists(reference(ptViewTemplate))).andReturn(true).anyTimes();
@@ -216,7 +308,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropertiesObj.setStringValue("page_view", ptViewTemplate);
     pageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, ptPropertiesObj);
     expect(modelAccess.getCelDocument(reference(ptName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(modelAccess.exists(reference(ptViewTemplate))).andReturn(false).anyTimes();
@@ -245,7 +337,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropertiesObj.setStringValue("page_view", ptViewTemplate);
     pageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, ptPropertiesObj);
     expect(modelAccess.getCelDocument(reference(ptName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(modelAccess.exists(reference(ptViewTemplate))).andReturn(false).anyTimes();
@@ -274,7 +366,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropertiesObj.setStringValue("page_view", ptViewTemplate);
     pageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, ptPropertiesObj);
     expect(modelAccess.getCelDocument(reference(ptName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(modelAccess.exists(reference(ptViewTemplate))).andReturn(true).anyTimes();
@@ -301,7 +393,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropertiesObj.setStringValue("page_view", ptViewTemplate);
     pageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, ptPropertiesObj);
     expect(modelAccess.getCelDocument(reference(ptName)))
-        .andAnswer(() -> Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(pageTypeDoc))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(modelAccess.exists(reference(ptViewTemplate))).andReturn(false).anyTimes();
@@ -333,7 +425,7 @@ public class PageTypeTest extends AbstractComponentTest {
     doc.addXObject(properties);
     var template = new DocumentReference(context.getDatabase(), "Templates", "ArticleView ");
     expect(modelAccess.getCelDocument(testPageTypeDocRef))
-        .andAnswer(() -> Optional.of(CelDocument.from(doc)));
+        .andReturn(Optional.of(CelDocument.from(doc)));
     expect(modelAccess.exists(template)).andReturn(true);
     replayAll();
     assertEquals("Templates.ArticleView ", pageType.getRenderTemplate("view", context));
@@ -359,9 +451,9 @@ public class PageTypeTest extends AbstractComponentTest {
     // No PageType Object prepared -> Default PageType is RichText
     XWikiDocument templateDoc = new XWikiDocument();
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(templateDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(templateDoc))).anyTimes();
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(request.get(eq("template"))).andReturn("").anyTimes();
@@ -380,12 +472,12 @@ public class PageTypeTest extends AbstractComponentTest {
     pageTypeObj.setStringValue("page_type", TEST_PAGE_TYPE_DOC);
     doc.setObject(PageTypeCommand.PAGE_TYPE_CLASSNAME, 0, pageTypeObj);
     XWikiDocument testPageTypeDoc = new XWikiDocument();
-    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     BaseObject paeTypePropObj = new BaseObject();
     paeTypePropObj.setXClassReference(getPTPropClassRef(context.getDatabase()));
     paeTypePropObj.setStringValue("category", "myCat");
     testPageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, paeTypePropObj);
+    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     expect(request.get(eq("template"))).andReturn("").anyTimes();
     replayAll();
     assertEquals("myCat", pageType.getCategoryString(context));
@@ -399,9 +491,9 @@ public class PageTypeTest extends AbstractComponentTest {
     // No PageType Object prepared -> Default PageType is RichText
     XWikiDocument templateDoc = new XWikiDocument();
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(templateDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(templateDoc))).anyTimes();
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     // missing page_type_properties object may not lead to NPE
     // this is the tests focus.
     expect(request.get(eq("template"))).andReturn("").anyTimes();
@@ -419,12 +511,12 @@ public class PageTypeTest extends AbstractComponentTest {
     pageTypeObj.setStringValue("page_type", TEST_PAGE_TYPE_DOC);
     doc.setObject(PageTypeCommand.PAGE_TYPE_CLASSNAME, 0, pageTypeObj);
     XWikiDocument testPageTypeDoc = new XWikiDocument();
-    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     BaseObject paeTypePropObj = new BaseObject();
     paeTypePropObj.setXClassReference(getPTPropClassRef(context.getDatabase()));
     paeTypePropObj.setStringValue("category", "myCat");
     testPageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, paeTypePropObj);
+    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     expect(request.get(eq("template"))).andReturn("").anyTimes();
     replayAll();
     assertEquals(Arrays.asList("myCat"), pageType.getCategories(context));
@@ -440,12 +532,12 @@ public class PageTypeTest extends AbstractComponentTest {
     pageTypeObj.setStringValue("page_type", TEST_PAGE_TYPE_DOC);
     doc.setObject(PageTypeCommand.PAGE_TYPE_CLASSNAME, 0, pageTypeObj);
     XWikiDocument testPageTypeDoc = new XWikiDocument();
-    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     BaseObject paeTypePropObj = new BaseObject();
     paeTypePropObj.setXClassReference(getPTPropClassRef(context.getDatabase()));
     paeTypePropObj.setStringValue("category", "myCat,secondCat");
     testPageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, paeTypePropObj);
+    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     expect(request.get(eq("template"))).andReturn("").anyTimes();
     replayAll();
     assertEquals(Arrays.asList("myCat", "secondCat"), pageType.getCategories(context));
@@ -461,12 +553,12 @@ public class PageTypeTest extends AbstractComponentTest {
     pageTypeObj.setStringValue("page_type", TEST_PAGE_TYPE_DOC);
     doc.setObject(PageTypeCommand.PAGE_TYPE_CLASSNAME, 0, pageTypeObj);
     XWikiDocument testPageTypeDoc = new XWikiDocument();
-    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     BaseObject paeTypePropObj = new BaseObject();
     paeTypePropObj.setXClassReference(getPTPropClassRef(context.getDatabase()));
     paeTypePropObj.setStringValue("type_name", "myPrettyTypeName");
     testPageTypeDoc.setObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, 0, paeTypePropObj);
+    expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     expect(request.get(eq("template"))).andReturn("").anyTimes();
     replayAll();
     assertEquals("myPrettyTypeName", pageType.getPrettyName(context));
@@ -483,9 +575,9 @@ public class PageTypeTest extends AbstractComponentTest {
     doc.setObject(PageTypeCommand.PAGE_TYPE_CLASSNAME, 0, pageTypeObj);
     XWikiDocument testPageTypeDoc = new XWikiDocument();
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(testPageTypeDoc))).anyTimes();
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument()))).anyTimes();
     expect(request.get(eq("template"))).andReturn("").anyTimes();
     replayAll();
     assertEquals("", pageType.getPrettyName(context));
@@ -498,7 +590,7 @@ public class PageTypeTest extends AbstractComponentTest {
     DocumentReference testPageTypeCentralDocRef = new DocumentReference("celements2web",
         TEST_PAGE_TYPE_SPACE, TEST_PAGE_TYPE_DOC);
     expect(modelAccess.getCelDocument(reference("celements2web:" + TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(new XWikiDocument(testPageTypeCentralDocRef))));
+        .andReturn(Optional.of(CelDocument.from(new XWikiDocument(testPageTypeCentralDocRef))));
     replayAll();
     assertFalse(pageType.hasPageTitle(context));
     verifyAll();
@@ -515,7 +607,7 @@ public class PageTypeTest extends AbstractComponentTest {
     ptPropObj.setIntValue("haspagetitle", 1);
     testPTdoc.addXObject(ptPropObj);
     expect(modelAccess.getCelDocument(reference(TEST_PAGE_TYPE_FN)))
-        .andAnswer(() -> Optional.of(CelDocument.from(testPTdoc)));
+        .andReturn(Optional.of(CelDocument.from(testPTdoc)));
     replayAll();
     assertTrue(pageType.hasPageTitle(context));
     verifyAll();
@@ -554,7 +646,7 @@ public class PageTypeTest extends AbstractComponentTest {
     properties.setStringValue("show_frame", "1");
     doc.addXObject(properties);
     expect(modelAccess.getCelDocument(testPageTypeDocRef))
-        .andAnswer(() -> Optional.of(CelDocument.from(doc)));
+        .andReturn(Optional.of(CelDocument.from(doc)));
     replayAll();
     assertFalse(pageType.showFrame(context));
     verifyAll();
@@ -563,6 +655,20 @@ public class PageTypeTest extends AbstractComponentTest {
   // *****************************************************************
   // * H E L P E R - M E T H O D S *
   // *****************************************************************/
+
+  private DocumentReference centralPageTypeReference() {
+    return new DocumentReference(XWikiConstant.CENTRAL_WIKI.getName(), TEST_PAGE_TYPE_SPACE,
+        TEST_PAGE_TYPE_DOC);
+  }
+
+  private Optional<CelDocument> celDefinition(DocumentReference reference, int titleFlag) {
+    var document = new XWikiDocument(reference);
+    var properties = new BaseObject();
+    properties.setXClassReference(getPTPropClassRef(reference.getWikiReference().getName()));
+    properties.setIntValue("haspagetitle", titleFlag);
+    document.addXObject(properties);
+    return Optional.of(CelDocument.from(document));
+  }
 
   private DocumentReference getPTPropClassRef(String wikiName) {
     return new PageTypeClasses().getPageTypePropertiesClassRef(wikiName);

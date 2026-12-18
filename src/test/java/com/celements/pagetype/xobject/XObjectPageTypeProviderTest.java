@@ -25,8 +25,8 @@ import static org.junit.Assert.*;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -96,7 +96,7 @@ public class XObjectPageTypeProviderTest extends AbstractComponentTest {
         "RichText");
     XWikiDocument centralRichTextPTdoc = new XWikiDocument(centralRichTextPTdocRef);
     expect(modelAccess.getCelDocument(reference("celements2web:PageTypes.RichText")))
-        .andAnswer(() -> Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
+        .andReturn(Optional.of(CelDocument.from(centralRichTextPTdoc))).anyTimes();
     List<String> pageTypeString = Arrays.asList("PageTypes.RichText");
     expect(xwiki.<String>search(isA(String.class), same(context))).andReturn(pageTypeString).times(
         2);
