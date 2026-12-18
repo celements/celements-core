@@ -23,7 +23,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReferenceResolver;
 
 import com.celements.model.util.ModelUtils;
 import com.xpn.xwiki.XWikiContext;
@@ -97,10 +99,30 @@ public class PageType {
 
   public BaseObject getPageTypeProperties(XWikiContext context) {
     try {
-      return getTemplateDocument(context).getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
+      if (hasExplicitWiki()) {
+        return context.getWiki().getDocument(pageTypeFN, context)
+            .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
+      }
+      if (context.getWiki().exists(pageTypeFN, context)) {
+        BaseObject localProperties = context.getWiki().getDocument(pageTypeFN, context)
+            .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
+        if (localProperties != null || "celements2web".equals(context.getDatabase())) {
+          return localProperties;
+        }
+      }
+      return context.getWiki().getDocument("celements2web:" + pageTypeFN, context)
+          .getObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     } catch (XWikiException e) {
       return null;
     }
+  }
+
+  private boolean hasExplicitWiki() {
+    @SuppressWarnings("unchecked")
+    EntityReferenceResolver<String> resolver = Utils.getComponent(EntityReferenceResolver.class,
+        "relative");
+    return resolver.resolve(pageTypeFN, EntityType.DOCUMENT).extractReference(EntityType.WIKI)
+        != null;
   }
 
   public boolean hasPageTitle(XWikiContext context) {

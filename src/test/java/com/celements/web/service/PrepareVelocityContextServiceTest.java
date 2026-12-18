@@ -123,6 +123,8 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).atLeastOnce();
     expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(
         new XWikiDocument()).atLeastOnce();
+    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context)))
+        .andReturn(new XWikiDocument()).anyTimes();
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn(
         "123").anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
@@ -404,6 +406,8 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).atLeastOnce();
     expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(
         new XWikiDocument()).atLeastOnce();
+    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context)))
+        .andReturn(new XWikiDocument()).anyTimes();
     expect(xwiki.getSpacePreference(eq("editbox_width"), same(context))).andReturn(
         "123").anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
@@ -454,6 +458,8 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).atLeastOnce();
     expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(
         new XWikiDocument()).atLeastOnce();
+    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context)))
+        .andReturn(new XWikiDocument()).anyTimes();
     expect(ptResolverMock.getPageTypeObject(getContext().getDoc())).andReturn(null).atLeastOnce();
     expect(configSourceMock.getProperty(eq("editbox_height"))).andReturn("432").anyTimes();
     expect(xwiki.getSkin(same(context))).andReturn("celements2web:Skins.CellSkin").anyTimes();
@@ -498,6 +504,8 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).atLeastOnce();
     expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(
         new XWikiDocument()).atLeastOnce();
+    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context)))
+        .andReturn(new XWikiDocument()).anyTimes();
     replayDefault();
     assertEquals("453", prepVeloContextService.getRTEwidth(context));
     verifyDefault();
@@ -509,6 +517,8 @@ public class PrepareVelocityContextServiceTest extends AbstractComponentTest {
     expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).atLeastOnce();
     expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(
         new XWikiDocument()).atLeastOnce();
+    expect(xwiki.getDocument(eq("celements2web:PageTypes.RichText"), same(context)))
+        .andReturn(new XWikiDocument()).anyTimes();
     replayDefault();
     assertEquals("500", prepVeloContextService.getRTEwidth(context));
     verifyDefault();
