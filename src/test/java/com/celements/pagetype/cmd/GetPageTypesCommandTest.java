@@ -26,22 +26,29 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
 
 import com.celements.common.test.AbstractComponentTest;
+import com.celements.model.access.IModelAccessFacade;
+import com.celements.model.util.ModelUtils;
 import com.celements.pagetype.PageTypeClasses;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.doc.CelDocument;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.store.XWikiStoreInterface;
 
 public class GetPageTypesCommandTest extends AbstractComponentTest {
+
+  private IModelAccessFacade modelAccess;
 
   private GetPageTypesCommand gptCmd;
   private XWikiContext context;
@@ -50,6 +57,7 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
 
   @Before
   public void setUp_GetPageTypesCommandTest() throws Exception {
+    modelAccess = registerComponentMock(IModelAccessFacade.class);
     gptCmd = new GetPageTypesCommand();
     context = getXContext();
     xwiki = getMock(XWiki.class);
@@ -193,20 +201,21 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
     Set<String> catList = new HashSet<>(Arrays.asList(""));
     expect(xwiki.search(eq(gptCmd.getPThql(catList, false)), same(context))).andReturn(
         allPTList).times(2);
-    expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).anyTimes();
-    expect(xwiki.exists(eq("PageTypes.Code"), same(context))).andReturn(true).anyTimes();
+
     XWikiDocument ptRTE = new XWikiDocument();
     BaseObject ptRTEProp = new BaseObject();
     ptRTEProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     ptRTEProp.setStringValue("category", "");
     ptRTE.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptRTEProp);
-    expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(ptRTE).anyTimes();
+    expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
+        .andReturn(Optional.of(CelDocument.from(ptRTE))).anyTimes();
     XWikiDocument ptCode = new XWikiDocument();
     BaseObject ptCodeProp = new BaseObject();
     ptCodeProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     ptCodeProp.setStringValue("category", "cellType");
     ptCode.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptCodeProp);
-    expect(xwiki.getDocument(eq("PageTypes.Code"), same(context))).andReturn(ptCode).anyTimes();
+    expect(modelAccess.getCelDocument(reference("PageTypes.Code")))
+        .andReturn(Optional.of(CelDocument.from(ptCode))).anyTimes();
     replayDefault();
     List expectedList = Arrays.asList("PageTypes.RichText");
     List<String> resultList = gptCmd.getPageTypesForCategories(catList, false, context);
@@ -221,20 +230,21 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
     Set<String> catList = new HashSet<>(Arrays.asList(""));
     expect(xwiki.search(eq(gptCmd.getPThql(catList, false)), same(context))).andReturn(
         allPTList).times(2);
-    expect(xwiki.exists(eq("PageTypes.RichText"), same(context))).andReturn(true).anyTimes();
-    expect(xwiki.exists(eq("PageTypes.Code"), same(context))).andReturn(true).anyTimes();
+
     XWikiDocument ptRTE = new XWikiDocument();
     BaseObject ptRTEProp = new BaseObject();
     ptRTEProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     // ptRTEProp.setStringValue("category", null);
     ptRTE.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptRTEProp);
-    expect(xwiki.getDocument(eq("PageTypes.RichText"), same(context))).andReturn(ptRTE).anyTimes();
+    expect(modelAccess.getCelDocument(reference("PageTypes.RichText")))
+        .andReturn(Optional.of(CelDocument.from(ptRTE))).anyTimes();
     XWikiDocument ptCode = new XWikiDocument();
     BaseObject ptCodeProp = new BaseObject();
     ptCodeProp.setClassName(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS);
     ptCodeProp.setStringValue("category", "cellType");
     ptCode.addObject(PageTypeClasses.PAGE_TYPE_PROPERTIES_CLASS, ptCodeProp);
-    expect(xwiki.getDocument(eq("PageTypes.Code"), same(context))).andReturn(ptCode).anyTimes();
+    expect(modelAccess.getCelDocument(reference("PageTypes.Code")))
+        .andReturn(Optional.of(CelDocument.from(ptCode))).anyTimes();
     replayDefault();
     List expectedList = Arrays.asList("PageTypes.RichText");
     List<String> resultList = gptCmd.getPageTypesForCategories(catList, false, context);
@@ -257,4 +267,8 @@ public class GetPageTypesCommandTest extends AbstractComponentTest {
     verifyDefault();
   }
 
+  private DocumentReference reference(String name) {
+    return getBeanFactory().getBean(ModelUtils.class).resolveRef(name, DocumentReference.class,
+        context.getWikiRef());
+  }
 }
