@@ -29,6 +29,7 @@ import org.xwiki.model.reference.DocumentReference;
 import com.celements.common.test.AbstractComponentTest;
 import com.celements.model.access.IModelAccessFacade;
 import com.celements.model.reference.RefBuilder;
+import com.celements.navigation.INavigationClassConfig;
 import com.celements.web.plugin.cmd.AttachmentURLCommand;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -66,6 +67,23 @@ public class MultilingualMenuNameCommandTest extends AbstractComponentTest {
   public void testGetMultilingualMenuName_BaseObject_null() {
     BaseObject menuItem = null;
     assertEquals("", menuNameCmd.getMultilingualMenuName(menuItem, "de", context));
+  }
+
+  @Test
+  public void test_getMenuNameBaseObject_usesDocumentWiki() {
+    DocumentReference docRef = new DocumentReference("otherwiki", "MySpace", "MyPage");
+    XWikiDocument doc = new XWikiDocument(docRef);
+    BaseObject menuName = new BaseObject();
+    menuName.setStringValue("lang", "de");
+    menuName.setStringValue("menu_name", "Menu name");
+    menuName.setXClassReference(INavigationClassConfig.MENU_NAME_CLASS_REF.getDocRef(
+        docRef.getWikiReference()));
+    doc.setXObject(0, menuName);
+    expect(getMock(IModelAccessFacade.class).getOrCreateDocument(docRef)).andReturn(doc);
+    expect(xwiki.isMultiLingual(same(context))).andReturn(true);
+    replayDefault();
+    assertSame(menuName, menuNameCmd.getMenuNameBaseObject(docRef, "de"));
+    verifyDefault();
   }
 
   @Test
