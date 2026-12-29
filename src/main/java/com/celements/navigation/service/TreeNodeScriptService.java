@@ -12,6 +12,7 @@ import org.xwiki.model.reference.EntityReference;
 import org.xwiki.script.service.ScriptService;
 
 import com.celements.emptycheck.service.IEmptyCheckRole;
+import com.celements.model.util.ModelUtils;
 import com.celements.navigation.NavigationApi;
 import com.celements.navigation.TreeNode;
 import com.celements.navigation.cmd.ReorderSaveCommand;
@@ -19,7 +20,6 @@ import com.celements.navigation.factories.JavaNavigationFactory;
 import com.celements.navigation.factories.NavigationFactory;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeRole;
-import com.celements.web.service.IWebUtilsService;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.web.Utils;
@@ -64,7 +64,7 @@ public class TreeNodeScriptService implements ScriptService {
   }
 
   public NavigationApi getJavaNavigation(String pageTypeName) {
-    PageTypeReference configReference = pageTypeService.getPageTypeRefByConfigName(pageTypeName);
+    PageTypeReference configReference = pageTypeService.getPageTypeReference(pageTypeName).orNull();
     return NavigationApi.getAPIObject(javaNavFactory.createNavigation(configReference),
         getContext());
   }
@@ -83,22 +83,6 @@ public class TreeNodeScriptService implements ScriptService {
 
   public boolean isTreeNode(DocumentReference docRef) {
     return treeNodeService.isTreeNode(docRef);
-  }
-
-  public boolean isNavigationEnabled(String configName) {
-    NavigationApi nav = NavigationApi.createNavigation(getContext());
-    nav.loadConfigByName(configName);
-    return nav.isNavigationEnabled();
-  }
-
-  public NavigationApi getNavigation(String configName) {
-    NavigationApi nav = NavigationApi.createNavigation(getContext());
-    nav.loadConfigByName(configName);
-    return nav;
-  }
-
-  public String includeNavigation(String configName) {
-    return getNavigation(configName).includeNavigation();
   }
 
   public List<TreeNode> getSubNodesForParentRef(EntityReference parentRef) {
@@ -138,9 +122,10 @@ public class TreeNodeScriptService implements ScriptService {
   }
 
   public String navReorderSave(DocumentReference docRef, String structureJSON) {
+    String fullName = (docRef == null) ? null
+        : Utils.getComponent(ModelUtils.class).serializeRef(docRef);
     return new ReorderSaveCommand().reorderSave(
-        getWebUtilsService().getRefDefaultSerializer().serialize(docRef), structureJSON,
-        getContext());
+        fullName, structureJSON, getContext());
   }
 
   public DocumentReference getNextNonEmptyChildren(DocumentReference documentRef) {
@@ -149,10 +134,6 @@ public class TreeNodeScriptService implements ScriptService {
 
   private IEmptyCheckRole getEmptyCheckService() {
     return Utils.getComponent(IEmptyCheckRole.class);
-  }
-
-  private IWebUtilsService getWebUtilsService() {
-    return Utils.getComponent(IWebUtilsService.class);
   }
 
   public void moveTreeDocAfter(DocumentReference moveDocRef, DocumentReference insertAfterDocRef) {

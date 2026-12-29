@@ -49,7 +49,7 @@ public class JavaNavigationFactoryTest extends AbstractComponentTest {
         "RichText");
     defaultPageTypeRef = new PageTypeReference(defaultPageTypeDocRef.getName(),
         XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, Collections.<String>emptyList());
-    expect(pageTypeResolverMock.getPageTypeRefForCurrentDoc()).andReturn(
+    expect(pageTypeResolverMock.resolvePageTypeRefForCurrentDoc()).andReturn(
         defaultPageTypeRef).anyTimes();
   }
 

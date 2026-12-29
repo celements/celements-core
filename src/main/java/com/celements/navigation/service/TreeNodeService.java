@@ -37,12 +37,15 @@ import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.SpaceReference;
+import org.xwiki.model.reference.WikiReference;
 
 import com.celements.inheritor.InheritorFactory;
 import com.celements.iterator.XObjectIterator;
+import com.celements.model.reference.RefBuilder;
+import com.celements.model.util.ModelUtils;
 import com.celements.model.util.References;
 import com.celements.navigation.INavigationClassConfig;
-import com.celements.navigation.Navigation;
+import com.celements.navigation.NavigationConfig;
 import com.celements.navigation.TreeNode;
 import com.celements.navigation.cmd.GetMappedMenuItemsForParentCommand;
 import com.celements.navigation.filter.INavFilter;
@@ -74,6 +77,9 @@ public class TreeNodeService implements ITreeNodeService {
 
   @Requirement
   IWebUtilsService webUtilsService;
+
+  @Requirement
+  private ModelUtils modelUtils;
 
   private InheritorFactory injectedInheritorFactory;
 
@@ -130,7 +136,7 @@ public class TreeNodeService implements ITreeNodeService {
     try {
       XWikiDocument document = getContext().getWiki().getDocument(docRef, getContext());
       List<BaseObject> menuItems = document.getXObjects(navClassConfig.getMenuItemClassRef(
-          getContext().getDatabase()));
+          new WikiReference(getContext().getDatabase())));
       return ((menuItems != null) && !menuItems.isEmpty());
     } catch (XWikiException exp) {
       LOGGER.error("Failed to get document for reference [{}].", docRef, exp);
@@ -170,7 +176,7 @@ public class TreeNodeService implements ITreeNodeService {
   String getParentKey(EntityReference reference, boolean withDataBase) {
     String parentKey = "";
     if (reference != null) {
-      parentKey = webUtilsService.getRefDefaultSerializer().serialize(reference);
+      parentKey = modelUtils.serializeRef(reference);
       if (!parentKey.contains(":") && !parentKey.endsWith(":")) {
         parentKey += ":";
       } else if (!parentKey.contains(".") && !parentKey.endsWith(".")) {
@@ -319,7 +325,8 @@ public class TreeNodeService implements ITreeNodeService {
       try {
         XWikiDocument itemdoc = getContext().getWiki().getDocument(node.getDocumentReference(),
             getContext());
-        BaseObject cobj = itemdoc.getObject("Celements2.MenuItem");
+        BaseObject cobj = itemdoc.getXObject(navClassConfig.getMenuItemClassRef(
+            itemdoc.getDocumentReference().getWikiReference()));
         if (cobj != null) {
           menuItemList.add(cobj);
         }
@@ -379,7 +386,7 @@ public class TreeNodeService implements ITreeNodeService {
   public <T> List<T> getSubMenuItemsForParent(String parent, String menuSpace,
       INavFilter<T> filter) {
     if ("".equals(menuSpace)) {
-      menuSpace = getContext().getDoc().getSpace();
+      menuSpace = getContext().getDoc().getDocumentReference().getLastSpaceReference().getName();
     }
     String parentKey = getParentKey(parent, menuSpace);
     ArrayList<T> menuArray = new ArrayList<>();
@@ -413,7 +420,7 @@ public class TreeNodeService implements ITreeNodeService {
       }
       return maxLevel;
     }
-    return Navigation.DEFAULT_MAX_LEVEL;
+    return NavigationConfig.DEFAULT_MAX_LEVEL;
   }
 
   List<BaseObject> getNavObjectsFromLayout() {
@@ -429,8 +436,7 @@ public class TreeNodeService implements ITreeNodeService {
           List<TreeNode> subNodes = getSubNodesForParent(node.getDocumentReference(), "");
           newSubNodes.addAll(subNodes);
           if (subNodes.isEmpty()) {
-            layoutCellList.add(webUtilsService.getRefDefaultSerializer().serialize(
-                node.getDocumentReference()));
+            layoutCellList.add(modelUtils.serializeRef(node.getDocumentReference()));
           }
         }
         subNodesForParent = newSubNodes;
@@ -685,7 +691,7 @@ public class TreeNodeService implements ITreeNodeService {
     private final String menuPart;
 
     SubNodeCacheKey(EntityReference ref, INavFilter<?> filter) {
-      this.ref = References.cloneRef(ref);
+      this.ref = RefBuilder.from(ref).build(References.determineClass(ref));
       this.filterClass = filter.getClass().getSimpleName();
       this.menuPart = filter.getMenuPart();
     }

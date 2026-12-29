@@ -56,9 +56,9 @@ public class DefaultNavigationFactoryTest extends AbstractComponentTest {
     pageTypeRef = new PageTypeReference(pageTypeDocRef.getName(),
         XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, Collections.<String>emptyList());
     testDocRef = new DocumentReference(getContext().getDatabase(), "MySpace", "MyTestDoc");
-    expect(pageTypeResolverMock.getPageTypeRefForDocWithDefault(eq(testDocRef))).andReturn(
+    expect(pageTypeResolverMock.resolvePageTypeReferenceWithDefault(eq(testDocRef))).andReturn(
         pageTypeRef).anyTimes();
-    expect(pageTypeResolverMock.getPageTypeRefForCurrentDoc()).andReturn(
+    expect(pageTypeResolverMock.resolvePageTypeRefForCurrentDoc()).andReturn(
         defaultPageTypeRef).anyTimes();
     defNavFactory = (DefaultNavigationFactory) Utils.getComponent(NavigationFactory.class);
     currDocRef = new DocumentReference(getContext().getDatabase(), "mySpace", "myCurDoc");

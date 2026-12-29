@@ -28,7 +28,9 @@ import javax.validation.constraints.NotNull;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 
+import com.celements.model.reference.RefBuilder;
 import com.celements.model.util.ModelUtils;
+import com.celements.model.util.References;
 import com.google.common.base.MoreObjects;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Strings;
@@ -78,7 +80,7 @@ public final class TreeNode {
     Preconditions.checkNotNull(docRef, "Document reference for TreeNode may not be null.");
     this.docRef = docRef;
     this.parentRef = parentRef;
-    this.position = MoreObjects.firstNonNull(position, new Integer(0));
+    this.position = MoreObjects.firstNonNull(position, 0);
     this.partName = (strategy == null) ? Strings.nullToEmpty(partName) : partName;
     this.partNameStrategy = strategy;
   }
@@ -117,7 +119,7 @@ public final class TreeNode {
     } else {
       ref = parentRef;
     }
-    return getModelUtils().cloneRef(ref);
+    return RefBuilder.from(ref).build(References.determineClass(ref));
   }
 
   @NotNull

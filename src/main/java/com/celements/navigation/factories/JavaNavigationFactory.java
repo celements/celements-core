@@ -33,7 +33,7 @@ public class JavaNavigationFactory extends AbstractNavigationFactory<PageTypeRef
 
   @Override
   protected PageTypeReference getDefaultConfigReference() {
-    return pageTypeResolver.getPageTypeRefForCurrentDoc();
+    return pageTypeResolver.resolvePageTypeRefForCurrentDoc();
   }
 
   @Override

@@ -82,20 +82,20 @@ public class Navigation implements INavigation {
   public static final int DEFAULT_MAX_LEVEL = NavigationConfig.DEFAULT_MAX_LEVEL;
 
   /**
-   * @deprecated since 2.18.0 instead use NavigationClasses.NAVIGATION_CONFIG_CLASS_DOC
+   * @deprecated since 2.18.0 use {@link INavigationClassConfig#NAVIGATION_CONFIG_CLASS_DOC}
    */
   @Deprecated
-  public static final String NAVIGATION_CONFIG_CLASS_DOC = NavigationClasses.NAVIGATION_CONFIG_CLASS_DOC;
+  public static final String NAVIGATION_CONFIG_CLASS_DOC = INavigationClassConfig.NAVIGATION_CONFIG_CLASS_DOC;
   /**
-   * @deprecated since 2.18.0 instead use NavigationClasses.NAVIGATION_CONFIG_CLASS_SPACE
+   * @deprecated since 2.18.0 use {@link INavigationClassConfig#NAVIGATION_CONFIG_CLASS_SPACE}
    */
   @Deprecated
-  public static final String NAVIGATION_CONFIG_CLASS_SPACE = NavigationClasses.NAVIGATION_CONFIG_CLASS_SPACE;
+  public static final String NAVIGATION_CONFIG_CLASS_SPACE = INavigationClassConfig.NAVIGATION_CONFIG_CLASS_SPACE;
   /**
-   * @deprecated since 2.18.0 instead use NavigationClasses.NAVIGATION_CONFIG_CLASS
+   * @deprecated since 2.18.0 use {@link INavigationClassConfig#NAVIGATION_CONFIG_CLASS}
    */
   @Deprecated
-  public static final String NAVIGATION_CONFIG_CLASS = NavigationClasses.NAVIGATION_CONFIG_CLASS;
+  public static final String NAVIGATION_CONFIG_CLASS = INavigationClassConfig.NAVIGATION_CONFIG_CLASS;
 
   private INavigationBuilder navBuilder;
 
@@ -159,13 +159,13 @@ public class Navigation implements INavigation {
     this.uniqueName = navUniqueId;
     this.navigationEnabled = true;
     this.fromHierarchyLevel = NavigationConfig.DEFAULT_MIN_LEVEL;
-    this.toHierarchyLevel = DEFAULT_MAX_LEVEL;
+    this.toHierarchyLevel = NavigationConfig.DEFAULT_MAX_LEVEL;
     this.menuPart = "";
     this.dataType = NavigationConfig.PAGE_MENU_DATA_TYPE;
     this._showAll = false;
     this._hasLink = true;
     try {
-      setLayoutType(LIST_LAYOUT_TYPE);
+      setLayoutType(NavigationConfig.LIST_LAYOUT_TYPE);
     } catch (UnknownLayoutTypeException exp) {
       LOGGER.error("Native List Layout Type not available!", exp);
       throw new IllegalStateException("Native List Layout Type not available!", exp);
@@ -176,12 +176,12 @@ public class Navigation implements INavigation {
   }
 
   /**
-   * @deprecated since 2.18.0 instead use getNavigationConfigClassRef of NavigationClasses
+   * @deprecated since 2.18.0 use {@link INavigationClassConfig#NAVIGATION_CONFIG_CLASS_REF}
    */
   @Deprecated
   public static DocumentReference getNavigationConfigClassReference(String wikiName) {
-    return new DocumentReference(wikiName, NAVIGATION_CONFIG_CLASS_SPACE,
-        NAVIGATION_CONFIG_CLASS_DOC);
+    return new DocumentReference(wikiName, INavigationClassConfig.NAVIGATION_CONFIG_CLASS_SPACE,
+        INavigationClassConfig.NAVIGATION_CONFIG_CLASS_DOC);
   }
 
   public String getLayoutType() {
@@ -190,7 +190,7 @@ public class Navigation implements INavigation {
 
   public void setLayoutType(String layoutType) throws UnknownLayoutTypeException {
     // TODO implement a component role
-    if (LIST_LAYOUT_TYPE.equals(layoutType)) {
+    if (NavigationConfig.LIST_LAYOUT_TYPE.equals(layoutType)) {
       this.navBuilder = new ListBuilder(uniqueName);
     } else {
       throw new UnknownLayoutTypeException(layoutType);
@@ -329,7 +329,8 @@ public class Navigation implements INavigation {
   @Override
   @Deprecated
   public String getMenuSpace(XWikiContext context) {
-    return getWebUtilsService().getRefLocalSerializer().serialize(getNodeSpaceRef());
+    SpaceReference spaceRef = getNodeSpaceRef();
+    return (spaceRef == null) ? null : getModelUtils().serializeRefLocal(spaceRef);
   }
 
   @Override
@@ -402,7 +403,7 @@ public class Navigation implements INavigation {
     if (numMoreLevels > 0) {
       String parent = "";
       if (parentRef != null) {
-        parent = getWebUtilsService().getRefLocalSerializer().serialize(parentRef);
+        parent = getModelUtils().serializeRefLocal(parentRef);
       }
       List<TreeNode> currentMenuItems = getCurrentMenuItems(numMoreLevels, parent);
       if (!currentMenuItems.isEmpty()) {
@@ -521,7 +522,7 @@ public class Navigation implements INavigation {
       throws XWikiException {
     boolean showSubmenu = showSubmenuForMenuItem(docRef, getCurrentLevel(numMoreLevels),
         getContext());
-    String fullName = getWebUtilsService().getRefLocalSerializer().serialize(docRef);
+    String fullName = getModelUtils().serializeRefLocal(docRef);
     boolean isLeaf = isLeaf(fullName, getContext());
     openMenuItemOut(outStream, docRef, isFirstItem, isLastItem, isLeaf, numItem);
     writeMenuItemContent(outStream, isFirstItem, isLastItem, docRef, isLeaf, numItem);
@@ -591,7 +592,7 @@ public class Navigation implements INavigation {
   public String getUniqueId(DocumentReference docRef) {
     String fullName = null;
     if (docRef != null) {
-      fullName = getWebUtilsService().getRefLocalSerializer().serialize(docRef);
+      fullName = getModelUtils().serializeRefLocal(docRef);
     }
     return getUniqueId(fullName);
   }
@@ -706,7 +707,7 @@ public class Navigation implements INavigation {
 
   boolean isRestrictedRights(DocumentReference docRef) {
     try {
-      String docFN = getWebUtilsService().getRefLocalSerializer().serialize(docRef);
+      String docFN = (docRef == null) ? null : getModelUtils().serializeRefLocal(docRef);
       XWikiRightService rightService = getContext().getWiki().getRightService();
       boolean isRestricted = !rightService.hasAccessLevel("view", "XWiki.XWikiGuest", docFN,
           getContext());
@@ -799,7 +800,7 @@ public class Navigation implements INavigation {
 
   private static Long getNavCounterFromContext(ExecutionContext executionContext) {
     if (executionContext.getProperty(NAVIGATION_COUNTER_KEY) == null) {
-      return new Long(0);
+      return 0L;
     }
     java.lang.Object navCounterObj = executionContext.getProperty(NAVIGATION_COUNTER_KEY);
     if (navCounterObj instanceof Long) {
@@ -870,19 +871,6 @@ public class Navigation implements INavigation {
   }
 
   /**
-   * Look for a Celements2.NavigationConfigClass object on the WebPreferences,
-   * XWiki.XWikiPreferences or skin_doc in this order an take the first place where any
-   * Celements2.NavigationConfigClass object was found. If NO object for the given
-   * menu_element_name (configName) at the selected place is found. This navigation should
-   * be set to disabled and includeNavigation must return an empty string.
-   */
-  @Deprecated
-  @Override
-  public void loadConfigByName(String configName, XWikiContext context) {
-    throw new UnsupportedOperationException("Navigation ConfigByName is not supported anymore.");
-  }
-
-  /**
    * @deprecated since 1.142 instead use XObjectNavigationFactory
    *             createNavigation(DocumentReference)
    */
@@ -894,7 +882,8 @@ public class Navigation implements INavigation {
       LOGGER.debug("loadConfigFromObject: configName [" + configName + "] from doc ["
           + prefObj.getName() + "].");
       fromHierarchyLevel = prefObj.getIntValue("from_hierarchy_level", 1);
-      toHierarchyLevel = prefObj.getIntValue("to_hierarchy_level", DEFAULT_MAX_LEVEL);
+      toHierarchyLevel = prefObj.getIntValue(TO_HIERARCHY_LEVEL_FIELD,
+          NavigationConfig.DEFAULT_MAX_LEVEL);
       showInactiveToLevel = prefObj.getIntValue("show_inactive_to_level", 0);
       menuPart = prefObj.getStringValue("menu_part");
       setMenuSpace(prefObj.getStringValue("menu_space"));
@@ -914,8 +903,7 @@ public class Navigation implements INavigation {
       if (itemsPerPage > 0) {
         nrOfItemsPerPage = itemsPerPage;
       }
-      String presentationTypeStr = prefObj.getStringValue(
-          NavigationClasses.PRESENTATION_TYPE_FIELD);
+      String presentationTypeStr = prefObj.getStringValue(PRESENTATION_TYPE_FIELD);
       if (!"".equals(presentationTypeStr)) {
         setPresentationType(presentationTypeStr);
       }
@@ -1090,7 +1078,7 @@ public class Navigation implements INavigation {
     DocumentReference parentRef = getWebUtilsService().getParentForLevel(fromHierarchyLevel);
     String parent = "";
     if (parentRef != null) {
-      parent = getWebUtilsService().getRefLocalSerializer().serialize(parentRef);
+      parent = getModelUtils().serializeRefLocal(parentRef);
     }
     List<TreeNode> currentMenuItems = getCurrentMenuItems(fromHierarchyLevel, parent);
     LOGGER.debug("hasMore: parentRef [" + parentRef + "] currentMenuItems.size() ["

@@ -52,7 +52,7 @@ public class PageTypeNavigationFactoryTest extends AbstractComponentTest {
     defaultPageTypeDoc.setNew(false);
     PageTypeReference defaultPageTypeRef = new PageTypeReference(defaultPageTypeDocRef.getName(),
         XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, Collections.<String>emptyList());
-    expect(mockPageTypeResolver.getPageTypeRefForCurrentDoc()).andReturn(
+    expect(mockPageTypeResolver.resolvePageTypeRefForCurrentDoc()).andReturn(
         defaultPageTypeRef).anyTimes();
     pageTypeDocRef = new DocumentReference(getXContext().getDatabase(), "PageTypes", "MyPageType");
     pageTypeDoc = new XWikiDocument(pageTypeDocRef);
@@ -60,7 +60,7 @@ public class PageTypeNavigationFactoryTest extends AbstractComponentTest {
     PageTypeReference pageTypeRef = new PageTypeReference(pageTypeDocRef.getName(),
         XObjectPageTypeProvider.X_OBJECT_PAGE_TYPE_PROVIDER, Collections.<String>emptyList());
     testDocRef = new DocumentReference(getXContext().getDatabase(), "MySpace", "MyTestDoc");
-    expect(mockPageTypeResolver.getPageTypeRefForDocWithDefault(eq(testDocRef))).andReturn(
+    expect(mockPageTypeResolver.resolvePageTypeReferenceWithDefault(eq(testDocRef))).andReturn(
         pageTypeRef).anyTimes();
     currDocRef = new DocumentReference(getXContext().getDatabase(), "MySpace", "MyDoc");
     currDoc = new XWikiDocument(currDocRef);

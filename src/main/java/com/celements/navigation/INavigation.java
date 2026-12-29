@@ -108,12 +108,6 @@ public interface INavigation extends PresentationNodeData {
   @Deprecated
   public void loadConfigFromObject(BaseObject prefObj);
 
-  /**
-   * @Deprecated since 6.0 instead use XObjectNavigationFactory#createNavigation(DocumentReference)
-   */
-  @Deprecated
-  public void loadConfigByName(String configName, XWikiContext context);
-
   public void setCMcssClass(String cmCssClass);
 
   public String getCMcssClass();

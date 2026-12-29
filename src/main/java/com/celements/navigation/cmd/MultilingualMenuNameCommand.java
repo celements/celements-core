@@ -34,6 +34,7 @@ import com.celements.execution.XWikiExecutionProp;
 import com.celements.init.XWikiProvider;
 import com.celements.model.access.IModelAccessFacade;
 import com.celements.model.util.ModelUtils;
+import com.celements.navigation.INavigationClassConfig;
 import com.celements.web.plugin.cmd.AttachmentURLCommand;
 import com.celements.web.service.IWebUtilsService;
 import com.xpn.xwiki.XWiki;
@@ -159,15 +160,16 @@ public class MultilingualMenuNameCommand {
 
   public BaseObject getMenuNameBaseObject(DocumentReference docRef, String language) {
     XWikiDocument menuItemDoc = getModelAccess().getOrCreateDocument(docRef);
+    DocumentReference classRef = INavigationClassConfig.MENU_NAME_CLASS_REF.getDocRef(
+        menuItemDoc.getDocumentReference().getWikiReference());
     BaseObject menuNameObj = null;
     if (getXWiki().isMultiLingual(getContext())
-        & (menuItemDoc.getObject(CELEMENTS_MENU_NAME) != null)) {
-      menuNameObj = menuItemDoc.getObject(CELEMENTS_MENU_NAME, "lang", language);
+        & (menuItemDoc.getXObject(classRef) != null)) {
+      menuNameObj = menuItemDoc.getXObject(classRef, "lang", language);
       if ((menuNameObj == null) || "".equals(menuNameObj.getStringValue("menu_name"))) {
         String spaceDefaultLanguage = getXWiki().getSpacePreference("default_language",
             menuItemDoc.getDocumentReference().getLastSpaceReference().getName(), "", getContext());
-        menuNameObj = menuItemDoc.getObject(CELEMENTS_MENU_NAME, "lang", spaceDefaultLanguage,
-            false);
+        menuNameObj = menuItemDoc.getXObject(classRef, "lang", spaceDefaultLanguage, false);
       }
     }
     return menuNameObj;
@@ -176,7 +178,8 @@ public class MultilingualMenuNameCommand {
   public String addNavImageStyle(String fullName, String language, XWikiContext context)
       throws XWikiException {
     String menuItemHTML = "";
-    BaseObject menuNameObj = getMenuNameBaseObject(fullName, language);
+    DocumentReference docRef = getModelUtils().resolveRef(fullName, DocumentReference.class);
+    BaseObject menuNameObj = getMenuNameBaseObject(docRef, language);
     if (menuNameObj != null) {
       String attURL = attCmd.getAttachmentURL(menuNameObj.getStringValue("image"), context);
       if ((attURL != null) && (!"".equals(attURL))) {
@@ -188,7 +191,8 @@ public class MultilingualMenuNameCommand {
 
   public String addToolTip(String fullName, String language, XWikiContext context)
       throws XWikiException {
-    BaseObject menuNameObj = getMenuNameBaseObject(fullName, language);
+    DocumentReference docRef = getModelUtils().resolveRef(fullName, DocumentReference.class);
+    BaseObject menuNameObj = getMenuNameBaseObject(docRef, language);
     if (menuNameObj != null) {
       String tooltip = menuNameObj.getStringValue("tooltip");
       if ((tooltip != null) && (!"".equals(tooltip))) {

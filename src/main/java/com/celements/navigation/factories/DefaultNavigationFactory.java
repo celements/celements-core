@@ -52,9 +52,9 @@ public class DefaultNavigationFactory extends AbstractNavigationFactory<Document
   private PageTypeReference getJavaConfigReference(DocumentReference configReference) {
     PageTypeReference pageTypeRef;
     if (getDefaultConfigReference().equals(configReference)) {
-      pageTypeRef = pageTypeResolver.getPageTypeRefForCurrentDoc();
+      pageTypeRef = pageTypeResolver.resolvePageTypeRefForCurrentDoc();
     } else {
-      pageTypeRef = pageTypeResolver.getPageTypeRefForDocWithDefault(configReference);
+      pageTypeRef = pageTypeResolver.resolvePageTypeReferenceWithDefault(configReference);
     }
     return pageTypeRef;
   }

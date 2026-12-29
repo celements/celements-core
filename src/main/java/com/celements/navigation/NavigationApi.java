@@ -160,12 +160,8 @@ public class NavigationApi extends Api {
   }
 
   private DocumentReference getNavigationConfigClassRef(XWikiDocument doc) {
-    return getNavigationClasses().getNavigationConfigClassRef(getWebUtilsService().getWikiRef(
-        doc.getDocumentReference()).getName());
-  }
-
-  public void loadConfigByName(String configName) {
-    navigation.loadConfigByName(configName, context);
+    return getNavigationClasses().getNavigationConfigClassRef(
+        doc.getDocumentReference().getWikiReference());
   }
 
   /**

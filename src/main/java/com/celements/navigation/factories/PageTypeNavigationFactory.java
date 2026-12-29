@@ -66,9 +66,9 @@ public class PageTypeNavigationFactory extends AbstractNavigationFactory<Documen
 
   private PageTypeReference getPageTypeRefForConfigReference(DocumentReference configReference) {
     if (getDefaultConfigReference().equals(configReference)) {
-      return pageTypeResolver.getPageTypeRefForCurrentDoc();
+      return pageTypeResolver.resolvePageTypeRefForCurrentDoc();
     } else {
-      return pageTypeResolver.getPageTypeRefForDocWithDefault(configReference);
+      return pageTypeResolver.resolvePageTypeReferenceWithDefault(configReference);
     }
   }
 

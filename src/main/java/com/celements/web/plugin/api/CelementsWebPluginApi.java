@@ -115,11 +115,11 @@ public class CelementsWebPluginApi extends Api {
   }
 
   /**
-   * @deprecated since 2.2 instead use {@link TreeNodeScriptService #createNavigation()}
+   * @deprecated since 2.2 use {@link TreeNodeScriptService#getEmptyNavigation()}
    */
   @Deprecated
   public NavigationApi createNavigation() {
-    return getTreeNodeScriptService().createNavigation();
+    return getTreeNodeScriptService().getEmptyNavigation();
   }
 
   /**

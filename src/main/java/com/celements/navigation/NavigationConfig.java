@@ -12,7 +12,7 @@ import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.model.reference.SpaceReference;
 
-import com.celements.model.util.ModelUtils;
+import com.celements.model.reference.RefBuilder;
 import com.celements.navigation.presentation.IPresentationTypeRole;
 import com.google.common.base.Optional;
 import com.google.common.base.Preconditions;
@@ -87,7 +87,7 @@ public final class NavigationConfig {
 
     public Builder nodeSpaceRef(@NotNull SpaceReference val) {
       Preconditions.checkNotNull(val);
-      nodeSpaceRef = Optional.of(getModelUtils().cloneRef(val, SpaceReference.class));
+      nodeSpaceRef = Optional.of(RefBuilder.from(val).build(SpaceReference.class));
       return this;
     }
 
@@ -216,7 +216,7 @@ public final class NavigationConfig {
   @NotNull
   public Optional<SpaceReference> getNodeSpaceRef() {
     if (nodeSpaceRef.isPresent()) {
-      return Optional.of(getModelUtils().cloneRef(nodeSpaceRef.get(), SpaceReference.class));
+      return Optional.of(RefBuilder.from(nodeSpaceRef.get()).build(SpaceReference.class));
     }
     return Optional.absent();
   }
@@ -257,10 +257,6 @@ public final class NavigationConfig {
   @NotNull
   public Set<String> getMainUlCSSClasses() {
     return new LinkedHashSet<>(mainUlCSSClasses);
-  }
-
-  private static ModelUtils getModelUtils() {
-    return Utils.getComponent(ModelUtils.class);
   }
 
 }
