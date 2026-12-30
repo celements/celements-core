@@ -3,10 +3,14 @@ package com.celements.navigation.listener;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+import org.xwiki.component.descriptor.ComponentRole;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.event.Event;
 
@@ -18,17 +22,21 @@ import com.celements.navigation.event.NavigationUpdatedEvent;
 import com.celements.web.service.IWebUtilsService;
 import com.xpn.xwiki.doc.XWikiDocument;
 
-@Component(NavigationCache.NAME)
+@Lazy
+// The cache itself already owns the unqualified Spring name.
+@Component("org.xwiki.observation.EventListener" + ComponentRole.BEAN_NAME_SEPARATOR
+    + NavigationCache.NAME)
 public class NavigationCacheFlushingListener implements EventListener {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(
       NavigationCacheFlushingListener.class);
 
-  @Requirement(NavigationCache.NAME)
+  @Inject
+  @Named(NavigationCache.NAME)
   IDocumentReferenceCache<String> navCache;
 
-  @Requirement
-  IWebUtilsService webUtils;
+  @Inject
+  private IWebUtilsService webUtils;
 
   @Override
   public String getName() {

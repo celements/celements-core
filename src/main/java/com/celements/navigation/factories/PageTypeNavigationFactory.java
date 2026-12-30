@@ -1,41 +1,39 @@
 package com.celements.navigation.factories;
 
-import javax.inject.Singleton;
+import javax.inject.Inject;
+import javax.inject.Named;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.InstantiationStrategy;
-import org.xwiki.component.annotation.Requirement;
-import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+import org.xwiki.component.descriptor.ComponentRole;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 
 import com.celements.navigation.NavigationConfig;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeResolverRole;
-import com.celements.pagetype.service.IPageTypeRole;
 import com.celements.pagetype.xobject.XObjectPageTypeUtilsRole;
 import com.xpn.xwiki.XWikiContext;
 
-@Component(PageTypeNavigationFactory.PAGETYPE_NAV_FACTORY_HINT)
-@InstantiationStrategy(ComponentInstantiationStrategy.SINGLETON)
-@Singleton
+@Lazy
+// The pageType script service uses the same hint under a different role.
+@Service("com.celements.navigation.factories.NavigationFactory" + ComponentRole.BEAN_NAME_SEPARATOR
+    + PageTypeNavigationFactory.PAGETYPE_NAV_FACTORY_HINT)
 public class PageTypeNavigationFactory extends AbstractNavigationFactory<DocumentReference> {
 
   public static final String PAGETYPE_NAV_FACTORY_HINT = "pageType";
 
-  @Requirement(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
-  NavigationFactory<DocumentReference> xobjNavFactory;
+  @Inject
+  @Named(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
+  private NavigationFactory<DocumentReference> xobjNavFactory;
 
-  @Requirement
-  IPageTypeResolverRole pageTypeResolver;
+  @Inject
+  private IPageTypeResolverRole pageTypeResolver;
 
-  @Requirement
-  IPageTypeRole pageTypeService;
+  @Inject
+  private XObjectPageTypeUtilsRole xobjPageTypeUtils;
 
-  @Requirement
-  XObjectPageTypeUtilsRole xobjPageTypeUtils;
-
-  @Requirement
+  @Inject
   private Execution execution;
 
   XWikiContext getContext() {

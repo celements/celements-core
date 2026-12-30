@@ -2,10 +2,13 @@ package com.celements.navigation.service;
 
 import java.util.List;
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
@@ -16,36 +19,45 @@ import com.celements.model.util.ModelUtils;
 import com.celements.navigation.NavigationApi;
 import com.celements.navigation.TreeNode;
 import com.celements.navigation.cmd.ReorderSaveCommand;
+import com.celements.navigation.factories.DefaultNavigationFactory;
 import com.celements.navigation.factories.JavaNavigationFactory;
 import com.celements.navigation.factories.NavigationFactory;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeRole;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
-import com.xpn.xwiki.web.Utils;
 
-@Component("treeNode")
+@Lazy
+@Service("treeNode")
 public class TreeNodeScriptService implements ScriptService {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(TreeNodeScriptService.class);
 
-  @Requirement
-  ITreeNodeService treeNodeService;
+  @Inject
+  private ITreeNodeService treeNodeService;
 
-  @Requirement
-  ITreeNodeCache treeNodeCache;
+  @Inject
+  private ITreeNodeCache treeNodeCache;
 
-  @Requirement
-  NavigationFactory<DocumentReference> navFactory;
+  @Inject
+  @Named(DefaultNavigationFactory.NAME)
+  private NavigationFactory<DocumentReference> navFactory;
 
-  @Requirement(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
-  NavigationFactory<PageTypeReference> javaNavFactory;
+  @Inject
+  @Named(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
+  private NavigationFactory<PageTypeReference> javaNavFactory;
 
-  @Requirement
-  IPageTypeRole pageTypeService;
+  @Inject
+  private IPageTypeRole pageTypeService;
 
-  @Requirement
-  Execution execution;
+  @Inject
+  private Execution execution;
+
+  @Inject
+  private ModelUtils modelUtils;
+
+  @Inject
+  private IEmptyCheckRole emptyCheckService;
 
   private XWikiContext getContext() {
     return (XWikiContext) execution.getContext().getProperty("xwikicontext");
@@ -122,18 +134,13 @@ public class TreeNodeScriptService implements ScriptService {
   }
 
   public String navReorderSave(DocumentReference docRef, String structureJSON) {
-    String fullName = (docRef == null) ? null
-        : Utils.getComponent(ModelUtils.class).serializeRef(docRef);
+    String fullName = (docRef == null) ? null : modelUtils.serializeRef(docRef);
     return new ReorderSaveCommand().reorderSave(
         fullName, structureJSON, getContext());
   }
 
   public DocumentReference getNextNonEmptyChildren(DocumentReference documentRef) {
-    return getEmptyCheckService().getNextNonEmptyChildren(documentRef);
-  }
-
-  private IEmptyCheckRole getEmptyCheckService() {
-    return Utils.getComponent(IEmptyCheckRole.class);
+    return emptyCheckService.getNextNonEmptyChildren(documentRef);
   }
 
   public void moveTreeDocAfter(DocumentReference moveDocRef, DocumentReference insertAfterDocRef) {

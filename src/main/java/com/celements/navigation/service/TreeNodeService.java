@@ -28,10 +28,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+import org.xwiki.component.descriptor.ComponentRole;
 import org.xwiki.context.Execution;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
@@ -65,31 +69,34 @@ import com.xpn.xwiki.objects.BaseObject;
  *
  * @author Fabian Pichler
  */
-@Component
+@Lazy
+// Keep the default descriptor name used by legacy component-manager callers.
+@Service("com.celements.navigation.service.ITreeNodeService" + ComponentRole.BEAN_NAME_SEPARATOR
+    + ComponentRole.DEFAULT_HINT)
 public class TreeNodeService implements ITreeNodeService {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(TreeNodeService.class);
 
   public PageLayoutCommand pageLayoutCmd;
 
-  @Requirement
+  @Inject
   ITreeNodeCache treeNodeCache;
 
-  @Requirement
-  IWebUtilsService webUtilsService;
+  @Inject
+  private IWebUtilsService webUtilsService;
 
-  @Requirement
+  @Inject
   private ModelUtils modelUtils;
 
   private InheritorFactory injectedInheritorFactory;
 
-  @Requirement
-  Map<String, ITreeNodeProvider> nodeProviders;
+  @Autowired(required = false)
+  Map<String, ITreeNodeProvider> nodeProviders = Collections.emptyMap();
 
-  @Requirement
+  @Inject
   private INavigationClassConfig navClassConfig;
 
-  @Requirement
+  @Inject
   Execution execution;
 
   private XWikiContext getContext() {

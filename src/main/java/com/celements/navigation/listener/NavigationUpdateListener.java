@@ -1,9 +1,10 @@
 package com.celements.navigation.listener;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.stereotype.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
 import org.xwiki.observation.event.Event;
@@ -20,7 +21,7 @@ public class NavigationUpdateListener extends AbstractDocumentUpdateListener {
 
   public static final String NAME = "NavigationUpdateListener";
 
-  @Requirement
+  @Inject
   private INavigationClassConfig navClassConf;
 
   @Override

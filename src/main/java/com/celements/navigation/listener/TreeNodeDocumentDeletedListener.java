@@ -22,11 +22,13 @@ package com.celements.navigation.listener;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.bridge.event.DocumentDeletedEvent;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.stereotype.Component;
 import org.xwiki.context.Execution;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.event.Event;
@@ -46,16 +48,17 @@ public class TreeNodeDocumentDeletedListener extends AbstractTreeNodeDocumentLis
 
   private static final Logger LOGGER = LoggerFactory.getLogger(TreeNodeDocumentDeletedListener.class);
 
-  @Requirement
+  @Inject
   private IWebUtilsService webUtilsService;
 
-  @Requirement("celements.celNavigationClasses")
+  @Inject
+  @Named("celements.celNavigationClasses")
   IClassCollectionRole navClasses;
 
-  @Requirement
+  @Inject
   RemoteObservationManagerContext remoteObservationManagerContext;
 
-  @Requirement
+  @Inject
   Execution execution;
 
   private XWikiContext getContext() {

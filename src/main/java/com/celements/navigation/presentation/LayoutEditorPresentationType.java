@@ -1,10 +1,13 @@
 package com.celements.navigation.presentation;
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
 import org.xwiki.model.reference.DocumentReference;
 
 import com.celements.cells.CellsClasses;
@@ -16,6 +19,7 @@ import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
+@Lazy
 @Component("layoutEditor")
 public class LayoutEditorPresentationType extends DefaultPresentationType {
 
@@ -24,7 +28,8 @@ public class LayoutEditorPresentationType extends DefaultPresentationType {
 
   private static final String _CEL_CM_CELLEDITOR_MENUITEM = "cel_cm_celleditor_menuitem";
 
-  @Requirement("celements.celCellsClasses")
+  @Inject
+  @Named("celements.celCellsClasses")
   IClassCollectionRole cellsClasses;
 
   MultilingualMenuNameCommand menuNameCmd = new MultilingualMenuNameCommand();

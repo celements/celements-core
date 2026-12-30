@@ -1,18 +1,19 @@
 package com.celements.navigation;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import javax.inject.Inject;
+
+import org.springframework.stereotype.Service;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.reference.WikiReference;
 
 import com.celements.model.util.ModelUtils;
 
-@Component
+@Service
 public class NavigationClassConfig implements INavigationClassConfig {
 
-  @Requirement
-  ModelUtils modelUtils;
+  @Inject
+  private ModelUtils modelUtils;
 
   @Override
   public DocumentReference getMenuNameClassRef(String wikiName) {

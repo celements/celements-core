@@ -19,8 +19,9 @@
  */
 package com.celements.navigation;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import javax.inject.Inject;
+
+import org.springframework.stereotype.Component;
 import org.xwiki.model.reference.DocumentReference;
 
 import com.celements.common.classes.AbstractClassCollection;
@@ -96,8 +97,8 @@ public class NavigationClasses extends AbstractClassCollection {
   @Deprecated
   public static final String PART_NAME_FIELD = "part_name";
 
-  @Requirement
-  INavigationClassConfig navClassCfg;
+  @Inject
+  private INavigationClassConfig navClassCfg;
 
   @Override
   public String getConfigName() {

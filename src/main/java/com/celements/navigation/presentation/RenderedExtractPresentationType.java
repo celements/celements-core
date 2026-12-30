@@ -1,10 +1,12 @@
 package com.celements.navigation.presentation;
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import org.apache.velocity.VelocityContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.stereotype.Component;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
@@ -23,8 +25,7 @@ import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
-@Component(value = PresentationContentRenderer.RENDERED_EXTRACT_HINT, roles = {
-    IPresentationTypeRole.class, PresentationContentRenderer.class })
+@Component(PresentationContentRenderer.RENDERED_EXTRACT_HINT)
 public class RenderedExtractPresentationType
     implements IPresentationTypeRole<INavigation>, PresentationContentRenderer {
 
@@ -35,20 +36,21 @@ public class RenderedExtractPresentationType
 
   RenderCommand renderCmd;
 
-  @Requirement
+  @Inject
   protected ModelContext context;
 
-  @Requirement
+  @Inject
   IWebUtilsService webUtilsService;
 
-  @Requirement
+  @Inject
   Execution execution;
 
   protected XWikiContext getContext() {
     return (XWikiContext) execution.getContext().getProperty("xwikicontext");
   }
 
-  @Requirement("celements.documentDetails")
+  @Inject
+  @Named("celements.documentDetails")
   IClassCollectionRole docDetailsClasses;
 
   private DocumentDetailsClasses getDocDetailsClasses() {

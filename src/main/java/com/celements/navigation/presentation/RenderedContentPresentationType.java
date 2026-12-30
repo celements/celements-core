@@ -4,7 +4,7 @@ import javax.validation.constraints.NotNull;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
+import org.springframework.stereotype.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
 
@@ -13,8 +13,7 @@ import com.celements.navigation.INavigation;
 import com.celements.rendering.RenderCommand;
 import com.xpn.xwiki.XWikiException;
 
-@Component(value = PresentationContentRenderer.RENDERED_CONTENT_HINT, roles = {
-    IPresentationTypeRole.class, PresentationContentRenderer.class })
+@Component(PresentationContentRenderer.RENDERED_CONTENT_HINT)
 public class RenderedContentPresentationType
     implements IPresentationTypeRole<INavigation>, PresentationContentRenderer {
 

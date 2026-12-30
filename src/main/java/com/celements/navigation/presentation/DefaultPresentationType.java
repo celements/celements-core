@@ -2,10 +2,13 @@ package com.celements.navigation.presentation;
 
 import static com.celements.model.util.ReferenceSerializationMode.*;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
@@ -18,6 +21,8 @@ import com.celements.web.service.IWebUtilsService;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 
+@Lazy
+@Primary
 @Component
 public class DefaultPresentationType implements IPresentationTypeRole<INavigation> {
 
@@ -25,13 +30,13 @@ public class DefaultPresentationType implements IPresentationTypeRole<INavigatio
 
   private static final String _CEL_CM_NAV_MI_DEFAULT_CSSCLASS = "cel_cm_navigation_menuitem";
 
-  @Requirement
+  @Inject
   Execution execution;
 
-  @Requirement
+  @Inject
   IWebUtilsService webUtilsService;
 
-  @Requirement
+  @Inject
   private ModelUtils modelUtils;
 
   MultilingualMenuNameCommand menuNameCmd = new MultilingualMenuNameCommand();

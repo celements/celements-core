@@ -21,10 +21,10 @@ package com.celements.navigation.presentation;
 
 import java.util.Set;
 
+import javax.inject.Inject;
 import javax.validation.constraints.NotNull;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.stereotype.Component;
 
 import com.celements.pagetype.category.IPageTypeCategoryRole;
 import com.celements.pagetype.java.AbstractJavaPageType;
@@ -39,7 +39,7 @@ public class PresentationPageType extends AbstractJavaPageType {
 
   static final String EDIT_TEMPLATE_NAME = "PresentationEdit";
 
-  @Requirement
+  @Inject
   private IPageTypeCategoryRole pageTypeCategory;
 
   @Override

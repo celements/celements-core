@@ -1,15 +1,13 @@
 package com.celements.navigation.factories;
 
 import javax.annotation.Nullable;
-import javax.inject.Singleton;
+import javax.inject.Inject;
 import javax.validation.constraints.NotNull;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.InstantiationStrategy;
-import org.xwiki.component.annotation.Requirement;
-import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.ClassReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -26,25 +24,24 @@ import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.BaseProperty;
 
-@Component(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
-@InstantiationStrategy(ComponentInstantiationStrategy.SINGLETON)
-@Singleton
+@Lazy
+@Service(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
 public final class XObjectNavigationFactory extends AbstractNavigationFactory<DocumentReference> {
 
   public static final String XOBJECT_NAV_FACTORY_HINT = "xobject";
 
   private static final Logger LOGGER = LoggerFactory.getLogger(XObjectNavigationFactory.class);
 
-  @Requirement
+  @Inject
   private Execution execution;
 
-  @Requirement
+  @Inject
   private IWebUtilsService webUtilsService;
 
-  @Requirement
+  @Inject
   private INavigationClassConfig navClassConfig;
 
-  @Requirement
+  @Inject
   private IModelAccessFacade modelAccess;
 
   XWikiContext getContext() {

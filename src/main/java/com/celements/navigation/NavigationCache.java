@@ -4,10 +4,12 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.Requirement;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
 import org.xwiki.query.QueryManager;
@@ -18,14 +20,15 @@ import com.google.common.base.Strings;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.objects.BaseObject;
 
-@Component(NavigationCache.NAME)
+@Lazy
+@Service(NavigationCache.NAME)
 public class NavigationCache extends AbstractDocumentReferenceCache<String> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(NavigationCache.class);
 
   public static final String NAME = "NavigationCache";
 
-  @Requirement
+  @Inject
   private INavigationClassConfig navClassConf;
 
   @Override

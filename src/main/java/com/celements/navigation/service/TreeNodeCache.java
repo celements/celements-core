@@ -19,10 +19,9 @@
  */
 package com.celements.navigation.service;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.InstantiationStrategy;
-import org.xwiki.component.annotation.Requirement;
-import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
+import javax.inject.Inject;
+
+import org.springframework.stereotype.Service;
 import org.xwiki.context.Execution;
 
 import com.celements.navigation.cmd.GetMappedMenuItemsForParentCommand;
@@ -34,15 +33,14 @@ import com.xpn.xwiki.XWikiContext;
  *
  * @author Fabian Pichler
  */
-@Component
-@InstantiationStrategy(ComponentInstantiationStrategy.SINGLETON)
+@Service
 public class TreeNodeCache implements ITreeNodeCache {
 
   private GetMappedMenuItemsForParentCommand injected_GetMappedMenuItemCommand;
 
   private volatile GetNotMappedMenuItemsForParentCommand notMappedMenuItemCommand;
 
-  @Requirement
+  @Inject
   private Execution execution;
 
   private XWikiContext getContext() {

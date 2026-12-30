@@ -2,34 +2,32 @@ package com.celements.navigation.factories;
 
 import java.util.List;
 
-import javax.inject.Singleton;
+import javax.inject.Inject;
 import javax.validation.constraints.NotNull;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.InstantiationStrategy;
-import org.xwiki.component.annotation.Requirement;
-import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
 
 import com.celements.navigation.NavigationConfig;
 import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeResolverRole;
 
-@Component(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
-@InstantiationStrategy(ComponentInstantiationStrategy.SINGLETON)
-@Singleton
+@Lazy
+@Service(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
 public class JavaNavigationFactory extends AbstractNavigationFactory<PageTypeReference> {
 
   public static final String JAVA_NAV_FACTORY_HINT = "java";
 
   private static final Logger LOGGER = LoggerFactory.getLogger(JavaNavigationFactory.class);
 
-  @Requirement
-  private List<JavaNavigationConfigurator> javaNavConfigList;
+  @Autowired(required = false)
+  private List<JavaNavigationConfigurator> javaNavConfigList = List.of();
 
-  @Requirement
-  IPageTypeResolverRole pageTypeResolver;
+  @Inject
+  private IPageTypeResolverRole pageTypeResolver;
 
   @Override
   protected PageTypeReference getDefaultConfigReference() {

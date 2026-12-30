@@ -16,7 +16,6 @@ import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeResolverRole;
 import com.celements.pagetype.xobject.XObjectPageTypeProvider;
 import com.xpn.xwiki.doc.XWikiDocument;
-import com.xpn.xwiki.web.Utils;
 
 public class DefaultNavigationFactoryTest extends AbstractComponentTest {
 
@@ -34,19 +33,16 @@ public class DefaultNavigationFactoryTest extends AbstractComponentTest {
   private PageTypeReference pageTypeRef;
 
   @Before
-  public void setUp_DefaultNavigationFactoryTest() throws Exception {
-    @SuppressWarnings("unchecked")
-    NavigationFactory<DocumentReference> newNavFactoryMock = registerComponentMock(
-        NavigationFactory.class, XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT);
-    xobjNavFactoryMock = newNavFactoryMock;
-    @SuppressWarnings("unchecked")
-    NavigationFactory<DocumentReference> newNavFactoryMock2 = registerComponentMock(
+  @SuppressWarnings("unchecked")
+  public void prepareTest() throws Exception {
+    xobjNavFactoryMock = createDefaultMock(NavigationFactory.class);
+    pageTypeNavFactoryMock = registerComponentMock(
         NavigationFactory.class, PageTypeNavigationFactory.PAGETYPE_NAV_FACTORY_HINT);
-    pageTypeNavFactoryMock = newNavFactoryMock2;
-    @SuppressWarnings("unchecked")
-    NavigationFactory<PageTypeReference> newNavFactoryMock3 = registerComponentMock(
-        NavigationFactory.class, JavaNavigationFactory.JAVA_NAV_FACTORY_HINT);
-    javaNavFactoryMock = newNavFactoryMock3;
+    javaNavFactoryMock = createDefaultMock(NavigationFactory.class);
+    getBeanFactory().registerSingleton(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT,
+        xobjNavFactoryMock);
+    getBeanFactory().registerSingleton(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT,
+        javaNavFactoryMock);
     pageTypeResolverMock = registerComponentMock(IPageTypeResolverRole.class);
     defaultPageTypeDocRef = new DocumentReference(getContext().getDatabase(), "PageTypes",
         "RichText");
@@ -60,7 +56,7 @@ public class DefaultNavigationFactoryTest extends AbstractComponentTest {
         pageTypeRef).anyTimes();
     expect(pageTypeResolverMock.resolvePageTypeRefForCurrentDoc()).andReturn(
         defaultPageTypeRef).anyTimes();
-    defNavFactory = (DefaultNavigationFactory) Utils.getComponent(NavigationFactory.class);
+    defNavFactory = getBeanFactory().getBean(DefaultNavigationFactory.class);
     currDocRef = new DocumentReference(getContext().getDatabase(), "mySpace", "myCurDoc");
     curDoc = new XWikiDocument(currDocRef);
     getContext().setDoc(curDoc);

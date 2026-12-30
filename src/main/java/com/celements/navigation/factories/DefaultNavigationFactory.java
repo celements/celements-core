@@ -1,13 +1,12 @@
 package com.celements.navigation.factories;
 
-import javax.inject.Singleton;
+import javax.inject.Inject;
+import javax.inject.Named;
 import javax.validation.constraints.NotNull;
 
-import org.xwiki.component.annotation.Component;
-import org.xwiki.component.annotation.InstantiationStrategy;
-import org.xwiki.component.annotation.Requirement;
-import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
-import org.xwiki.configuration.ConfigurationSource;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
 import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 
@@ -16,27 +15,29 @@ import com.celements.pagetype.PageTypeReference;
 import com.celements.pagetype.service.IPageTypeResolverRole;
 import com.xpn.xwiki.XWikiContext;
 
-@Component
-@InstantiationStrategy(ComponentInstantiationStrategy.SINGLETON)
-@Singleton
+@Lazy
+@Primary
+@Service(DefaultNavigationFactory.NAME)
 public class DefaultNavigationFactory extends AbstractNavigationFactory<DocumentReference> {
 
-  @Requirement
-  private ConfigurationSource configuration;
+  public static final String NAME = "defaultNavigationFactory";
 
-  @Requirement(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
-  NavigationFactory<DocumentReference> xobjNavFactory;
+  @Inject
+  @Named(XObjectNavigationFactory.XOBJECT_NAV_FACTORY_HINT)
+  private NavigationFactory<DocumentReference> xobjNavFactory;
 
-  @Requirement(PageTypeNavigationFactory.PAGETYPE_NAV_FACTORY_HINT)
-  NavigationFactory<DocumentReference> pageTypeNavFactory;
+  @Inject
+  @Named(PageTypeNavigationFactory.PAGETYPE_NAV_FACTORY_HINT)
+  private NavigationFactory<DocumentReference> pageTypeNavFactory;
 
-  @Requirement(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
-  NavigationFactory<PageTypeReference> javaNavFactory;
+  @Inject
+  @Named(JavaNavigationFactory.JAVA_NAV_FACTORY_HINT)
+  private NavigationFactory<PageTypeReference> javaNavFactory;
 
-  @Requirement
-  IPageTypeResolverRole pageTypeResolver;
+  @Inject
+  private IPageTypeResolverRole pageTypeResolver;
 
-  @Requirement
+  @Inject
   private Execution execution;
 
   private XWikiContext getContext() {
